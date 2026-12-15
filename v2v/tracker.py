@@ -1,6 +1,6 @@
 """Per-vehicle track bookkeeping (spec 8.1)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 from .packet import Packet
@@ -22,6 +22,8 @@ class Track:
     apart_since: Optional[float] = None       # backstop: diverged and far, since
     irrelevant_since: Optional[float] = None  # relevance valve: failing the oncoming test, since
     reject_streak: int = 0      # consecutive packets rejected as position jumps
+    clear_logged: bool = False  # 'track_clear' decision-log event already written for this engagement
+    rel_cache: Optional[tuple] = field(default=None, repr=False, compare=False)  # memo of the latest Relative
 
     def reset_engagement(self) -> None:
         self.confirm_count = 0
@@ -32,6 +34,7 @@ class Track:
         self.release_time = float("inf")
         self.apart_since = None
         self.irrelevant_since = None
+        self.clear_logged = False
 
 
 class TrackManager:

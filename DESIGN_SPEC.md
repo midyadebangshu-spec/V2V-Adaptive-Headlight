@@ -237,7 +237,64 @@ Backstop: a track diverging without crossing, with range above `max(D_restore, D
 
 **The glare headline is circular unless the glare range is cited.** The proxy counts glare inside a cone out to `glare_range_m` (placeholder 400 m). The system dips at about 200 m, so against a 400 m glare range it removes about half the glare, and against a 200 m range all of it. The metrics always print glare against a sweep of assumed glare ranges (100 to 400 m). Setting the dip distance requires a cited glare threshold (open item).
 
-**Not yet built:** dense traffic and penetration scenarios (with two vehicles, 50 % penetration is a coin flip per vehicle), overtake, parallel road, junction scenarios, OSM scenarios, the spoofed-packet scenario, and the override sweep.
+**Dense traffic and the penetration sweep (built).**
+- `traffic` scenario: a busy two-way road (default 24 vehicles, random departures, mixed speeds 16 to 24 m/s). Faster vehicles catch slower ones and follow them, so there are platoons and same-direction pairs as well as about 144 oncoming encounters per run.
+- The traffic is generated from the seed and is identical whatever the beams do, so each penetration level is compared with the same seed's no-system baseline (paired). Equipment is nested and per vehicle: a vehicle equipped at penetration p is also equipped at any higher p, and keeps the same sensor noise.
+- `python -m sim.sweep --seeds 10 --workers 3 --out output/penetration` runs baseline plus penetration 10, 25, 50, 75, 100 %, prints tables (mean with 95 % Student-t confidence interval) and writes a plot and JSON.
+- **Why glare reduction grows like p squared, not p.** An equipped vehicle only learns about oncoming vehicles that are also equipped. A pair where only one vehicle has the module gets no timely dip at all. Equipping one vehicle does not protect the other driver. This is the network-effect weakness stated in section 1, now measured; it must lead the limitations and the roadmap (camera or sensor fallback, mandate).
+
+**Penetration sweep results (10 seeds per level, 60 runs, simulation only, placeholder glare model).** Glare reduction against the same seed's no-system baseline, mean with 95 % confidence interval:
+
+| Equipped share | Encounters with both vehicles equipped | Correct dips | Glare reduction, assumed 200 m range | Glare reduction, assumed 400 m range |
+|---|---|---|---|---|
+| 10 % | 1 % ± 1 | 1 % | 1 % ± 1 | 0 % ± 0 |
+| 25 % | 5 % ± 4 | 5 % | 7 % ± 5 | 3 % ± 2 |
+| 50 % | 24 % ± 7 | 24 % | 27 % ± 9 | 13 % ± 5 |
+| 75 % | 55 % ± 11 | 55 % | 52 % ± 11 | 29 % ± 6 |
+| 100 % | 100 % | 100 % | 95 % ± 1 | 63 % ± 5 |
+
+- The share of encounters where both vehicles are equipped follows p squared (1, 6, 25, 56, 100 %), and glare reduction follows it closely. Half the fleet equipped removes only about a quarter of the glare.
+- No early release in any of the 60 runs, with the corrected (non-vacuous) metric.
+- Cost: unjustified veto time (low beam with no oncoming vehicle ahead) is about 70 s per run at full equipment (95 % CI ± 13 s), mostly the release lag after each pass and platoons.
+- The two glare columns differ because the system dips at about 180 m on average. Whether 95 % or 63 % is the honest headline depends on a cited glare range, which is still an open item. Quote both, with the assumption.
+- Reproduce: `python -m sim.sweep --seeds 10 --workers 3 --out output/penetration` (about 10 minutes).
+
+**Metrics rewritten (vectorised, decision-log based).** Glare is now victim-seconds (a victim glared by two sources at once counts once). Encounters are opposite-direction pairs only (followers are excluded). Per pair, dip time, release time and release path come from the module's own decision log joined to simulator truth, via a pseudonym-to-true-ID map kept for metrics only. A new `track_clear` event records when each track stopped needing the veto, so release lag is per partner and is not inflated by other vehicles still holding the beam.
+- **Bug fixed:** the first metrics version could never report an early release (it searched back from the crossing and stopped at the first high-beam step, so a premature release showed up as "never dipped"). My earlier "early releases = 0" test assertions were therefore vacuous for the integration runs. The new version is tested with a hand-built trace that must be flagged.
+- New: unjustified veto time (low beam forced while no oncoming vehicle is ahead within the glare range), the visibility cost of the system.
+
+**Performance.** One traffic run takes about 5 to 12 s. Changes that made this possible: closed-form vectorised curve prediction, lazy prediction (only computed when the cheap tests pass), a per-step cache of relative geometry in the controller, and TraCI subscriptions (one round trip per step instead of three per vehicle).
+
+**Scenario suite (built): `python -m sim.suite`.** 17 cases, each run with the system and with nobody equipped on the same seed. A case is an *expectation* (the design promises it; FAIL if broken) or a *limitation* (a known failure; the check asserts it still reproduces, so a reported limitation cannot quietly vanish). Result of the last run: 12 expectations PASS, 5 limitations reproduced, no early release anywhere. Glare is victim-seconds within an assumed 200 m range (placeholder).
+
+| Case | Result | Notes |
+|---|---|---|
+| Head-on, curve, median 10 m, accelerating oncoming, overtake with oncoming, 50 % packet loss | PASS | glare 0 to 0.4 s against 3.6 to 12.9 s baseline |
+| Parallel road 50 m, same direction | PASS | no dip (must not) |
+| Turn-off at a junction | PASS | veto held 8.5 s then released; does not stick |
+| Link lost after the dip | PASS | released by the fallback timer, not early |
+| Replayed packets, packets claiming 150 m/s | PASS | rejected, counted, no dip, encounter still handled |
+| **Oncoming vehicle brakes to a stop** | LIMITATION | glare 13.8 s against 17.8 s baseline. The stopped vehicle is below the low-speed gate and keeps its high beam; the approaching vehicle dips only at about 100 m because closing speed is low |
+| **Both vehicles stopped 120 m apart, facing** | LIMITATION | no dip at all, glare equals baseline (68 s). Range stays above `D_min` (100 m) and both are below the low-speed gate |
+| **Link down for the whole approach** | LIMITATION | no dip, glare equals baseline. Unavoidable without a second sensor |
+| **Consistent phantom oncoming car (spoof)** | LIMITATION | one forced dip, 6 s of low beam, then released. A kinematically consistent fake is indistinguishable from a real car |
+| **Phantom that never moves (spoof)** | LIMITATION | forced dip, cleared 1.2 s after the attacker stopped. Not rejected: the validation has no speed-versus-displacement consistency check |
+
+Consequences, for the report and the open items: (1) the low-speed gate and `D_min` need a decision for slow and standoff encounters; (2) veto-only bounds the harm of spoofing to lost visibility, never to glare, and the driver override is the escape; (3) a speed-versus-displacement consistency check would reject the static phantom but was not added, because with 5 m GPS noise over a 0.1 s packet gap it would risk rejecting real vehicles (not evaluated); signed messages remain future work.
+
+**Override-suspension sweep (built): `python -m sim.suite --override-sweep`.** Traffic scenario, everybody equipped, 8 seeds, mean ±95 % CI. The driver model is a deliberate STRESS CASE: a driver who sits on an unjustified veto (low beam, nobody oncoming within 400 m) presses the override after about 1 s [P]. (The sweep ran before a one-step timer fix, so effective patience was 1.1 s.) With a 3 s patience nobody ever overrides, because the longest unjustified veto in this traffic is 1.7 s. Baseline glare without the system is 824 ±30 s.
+
+| Drivers | Suspension | Glare within 200 m | Reduction | Unjustified veto | Overrides per run |
+|---|---|---|---|---|---|
+| Never override | 60 s | 43 ±9 s | 95 % ±1 | 71 ±15 s | 0 |
+| Impatient | 0 s | 43 ±9 s | 95 % ±1 | 54 ±11 s | 51 ±10 |
+| Impatient | 10 s | 78 ±23 s | 91 % ±3 | 54 ±11 s | 51 ±10 |
+| Impatient | 30 s | 296 ±125 s | 64 % ±16 | 41 ±8 s | 39 ±7 |
+| Impatient | 60 s | 397 ±194 s | 52 % ±24 | 29 ±4 s | 27 ±4 |
+
+Reading: a long suspension makes each override cost more glare (the system is off when the next vehicle arrives, exactly the limitation in section 18) while buying back only about 40 s of low-beam time per run. A suspension of 10 s or less keeps the benefit (91 to 95 %). **This challenges decision D6 (60 s)**: with this stress-case driver, 60 s halves the glare benefit. It does not prove 60 s wrong (a real driver model is not available; the placeholder is 1 s patience), so D6 stays, flagged for the owner to revisit with this table. Caveat: the column "glare from overridden sources" in the JSON is at a 400 m range, unlike the 200 m glare column.
+
+**Not yet built:** OSM scenarios and map-error model, hill crest, swerve, junction with the real OSM map.
 
 **Sensor and channel models (all parameterised and seeded):**
 - **GPS:** position noise a few metres; course error larger at low speed.
@@ -248,7 +305,7 @@ Backstop: a track diverging without crossing, with range above `max(D_restore, D
 - **Actuation:** relay/lamp delay.
 - **Driver model:** requests high beam in the dark when no vehicle is near; baseline (no system) dip behaviour as a distribution, taken from a cited source, not assumed **[open item]**; override behaviour.
 
-**Penetration sweep:** 10 %, 30 %, 60 %, 100 % of vehicles equipped; plot glare reduction against penetration. Unequipped vehicles are invisible to the system.
+**Penetration sweep:** 10, 25, 50, 75, 100 % of vehicles equipped (see above); glare reduction is plotted against penetration with the p and p squared reference curves. Unequipped vehicles are invisible to the system.
 
 **Statistics:** Monte Carlo with multiple seeds; report means and confidence intervals; sensitivity to key parameters.
 
@@ -266,6 +323,7 @@ Backstop: a track diverging without crossing, with range above `max(D_restore, D
 | Early-release count | Releases while the other vehicle was still approaching |
 | Post-pass glare | Glare after the pass. With the geometric cone model this is always zero for oncoming pairs (beams point away); a side-spill model is needed to make it meaningful |
 | Visibility lost to late release | Time on low beam after the other vehicle had safely passed |
+| Unjustified veto time | Low beam forced while no oncoming vehicle is ahead within the glare range (visibility cost of the system, includes the release lag) |
 | Override-caused glare | Glare during `SUSPENDED`, reported separately |
 | Fail-safe response | Time to low beam after packets stop |
 | Actuation latency | Decision to beam change |
@@ -365,6 +423,9 @@ If time is short, cut in this order: hardware bench test, DEM terrain detail, sp
 - [ ] Verify: ABS mandate dates, AIS-140, UN lighting regulations, radio standard and spectrum in India
 - [ ] Fix the override gesture (HMI)
 - [ ] Decide: on suspension expiry mid-encounter, dip immediately or wait for the encounter to end
+- [ ] Decide: low-speed gate and `D_min` for slow and standoff encounters (suite limitations: braking oncoming vehicle, 120 m face-to-face standoff)
+- [ ] Revisit D6 (60 s suspension) in light of the override sweep (60 s halves the glare benefit for an impatient driver); needs a real driver model or a source
+- [ ] Decide whether to add a speed-versus-displacement consistency check against static phantoms (risk of false rejects under GPS noise, not yet evaluated)
 - [ ] Tune all [P] parameters in simulation
 - [ ] Confirm solo or team, for README roles
 - [ ] Confirm SUMO installation (`sumo --version`)

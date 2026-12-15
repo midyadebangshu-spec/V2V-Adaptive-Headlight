@@ -10,8 +10,11 @@ Conventions
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Optional, Tuple
+
+import numpy as np
 
 EARTH_R = 6371000.0
 
@@ -29,17 +32,42 @@ class OwnState:
 
 @dataclass(frozen=True)
 class Relative:
-    """Another vehicle as seen from the own vehicle at one instant."""
+    """Another vehicle as seen from the own vehicle at one instant.
+
+    The curve-aware prediction (t_cpa, cpa_dist, cpa_heading_diff) is computed
+    lazily, on first access: most tracks (behind us, same direction, moving
+    apart) are rejected by cheap tests before the prediction is ever needed.
+    """
     range: float                  # straight-line distance, m
     closing_speed: float          # m/s, range rate, positive = getting closer (-> 0 at closest approach)
     rel_speed: float              # m/s, magnitude of relative velocity (steady through a pass)
-    t_cross: Optional[float]      # s to closest approach; negative = already passed; None = no relative motion
+    t_cross: Optional[float]      # s to closest approach, straight-line; negative = already passed; None = no relative motion
     longitudinal: float           # m, positive = ahead of own vehicle
     lateral: float                # m, positive = to the right
     heading_diff: float           # degrees, 0..180 (instantaneous)
-    t_cpa: Optional[float]        # s to PREDICTED closest approach along both vehicles' (curved) paths; None if not approaching
-    cpa_dist: float               # m, predicted minimum separation (a curve-aware 'miss distance')
-    cpa_heading_diff: float       # degrees, heading difference at that predicted closest approach
+    _ctx: Optional[tuple] = field(default=None, repr=False, compare=False)
+
+    @cached_property
+    def _pred(self):
+        if self._ctx is None:
+            return None, self.range, self.heading_diff
+        own, ox, oy, o_speed, o_heading, o_yaw = self._ctx
+        return predict_cpa(own, ox, oy, o_speed, o_heading, o_yaw, self.closing_speed, self.range)
+
+    @property
+    def t_cpa(self) -> Optional[float]:
+        """s to PREDICTED closest approach along both (curved) paths; None if not approaching."""
+        return self._pred[0]
+
+    @property
+    def cpa_dist(self) -> float:
+        """m, predicted minimum separation (a curve-aware 'miss distance')."""
+        return self._pred[1]
+
+    @property
+    def cpa_heading_diff(self) -> float:
+        """degrees, heading difference at that predicted closest approach."""
+        return self._pred[2]
 
 
 def latlon_to_local(lat0: float, lon0: float, lat: float, lon: float) -> Tuple[float, float]:
@@ -87,29 +115,38 @@ def time_to_crossing(r: Tuple[float, float], v_rel: Tuple[float, float]) -> Opti
     return -(r[0] * v_rel[0] + r[1] * v_rel[1]) / v2
 
 
+def _arc_positions(x0: float, y0: float, speed: float, heading: float, yaw_rate: float, tau):
+    """Vectorised constant-speed, constant-yaw-rate positions and headings at times `tau`
+    (numpy array). Closed form of `extrapolate`; headings in radians."""
+    h0 = math.radians(heading)
+    w = math.radians(yaw_rate)
+    if abs(w) < 1e-6:
+        return x0 + speed * tau * math.sin(h0), y0 + speed * tau * math.cos(h0), h0 + 0.0 * tau
+    h1 = h0 + w * tau
+    return (x0 + speed / w * (math.cos(h0) - np.cos(h1)),
+            y0 + speed / w * (np.sin(h1) - math.sin(h0)), h1)
+
+
 def predict_cpa(own: OwnState, ox: float, oy: float, o_speed: float, o_heading: float,
                 o_yaw: float, closing: float, rng: float,
                 step: float = 0.25, max_horizon: float = 20.0, min_horizon: float = 3.0):
     """Predicted closest approach if both vehicles keep speed and yaw rate.
 
-    Stepping both vehicles along constant-turn-rate arcs lets two vehicles on a
-    bend be recognised as oncoming even though their instantaneous lateral
+    Both vehicles are advanced along constant-turn-rate arcs, so two vehicles on
+    a bend are recognised as oncoming even though their instantaneous lateral
     offset is large. Returns (t_cpa, cpa_dist, cpa_heading_diff); t_cpa is None
     when the vehicles are not approaching.
     """
     if closing <= 0.0:
         return None, rng, heading_diff(own.heading, o_heading)
     horizon = min(max_horizon, max(min_horizon, 2.0 * rng / closing))
-    ax, ay, ah = 0.0, 0.0, own.heading
-    bx, by, bh = ox, oy, o_heading
-    best = (math.hypot(bx - ax, by - ay), 0.0, heading_diff(ah, bh))
-    for i in range(1, int(horizon / step) + 1):
-        ax, ay, ah = extrapolate(ax, ay, own.speed, ah, own.yaw_rate, step)
-        bx, by, bh = extrapolate(bx, by, o_speed, bh, o_yaw, step)
-        d = math.hypot(bx - ax, by - ay)
-        if d < best[0]:
-            best = (d, i * step, heading_diff(ah, bh))
-    return best[1], best[0], best[2]
+    tau = np.arange(0, int(horizon / step) + 1) * step
+    ax, ay, ah = _arc_positions(0.0, 0.0, own.speed, own.heading, own.yaw_rate, tau)
+    bx, by, bh = _arc_positions(ox, oy, o_speed, o_heading, o_yaw, tau)
+    d = np.hypot(bx - ax, by - ay)
+    k = int(np.argmin(d))                      # first minimum, as the stepped version
+    dh = abs(math.degrees(float(bh[k] - ah[k])) % 360.0)
+    return float(tau[k]), float(d[k]), min(dh, 360.0 - dh)
 
 
 def compute_relative(own: OwnState, other, now: float) -> Relative:
@@ -130,9 +167,6 @@ def compute_relative(own: OwnState, other, now: float) -> Relative:
     rng = math.hypot(ox, oy)
     closing = -(ox * v_rel[0] + oy * v_rel[1]) / rng if rng > 1e-6 else 0.0
 
-    t_cpa, cpa_dist, cpa_hd = predict_cpa(own, ox, oy, other.speed, o_heading,
-                                          other.yaw_rate, closing, rng)
-
     h = math.radians(own.heading)
     fwd = (math.sin(h), math.cos(h))
     right = (math.cos(h), -math.sin(h))
@@ -144,7 +178,5 @@ def compute_relative(own: OwnState, other, now: float) -> Relative:
         longitudinal=ox * fwd[0] + oy * fwd[1],
         lateral=ox * right[0] + oy * right[1],
         heading_diff=heading_diff(own.heading, o_heading),
-        t_cpa=t_cpa,
-        cpa_dist=cpa_dist,
-        cpa_heading_diff=cpa_hd,
+        _ctx=(own, ox, oy, other.speed, o_heading, other.yaw_rate),
     )

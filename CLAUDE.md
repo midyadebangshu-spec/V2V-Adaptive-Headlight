@@ -8,11 +8,11 @@ V2V adaptive headlight dipper: a proof-of-concept Python simulation (SUMO + TraC
 
 ## Status
 
-Spec written. Core logic in `v2v/` is built and unit-tested (`params`, `packet`, `geometry`, `trigger`, `tracker`, `beam_fsm`, with a decision log in `controller.events`). The SUMO runner works: `sim/` (scenarios `straight` and `curve`, TraCI runner, sensor/channel/driver models) and `analysis/` (metrics, plots). Not built yet: dense-traffic and penetration scenarios, overtake/parallel/junction scenarios, map-error model, OSM map matching, photometric glare model, `README.md`.
+Spec written. Core logic in `v2v/` is built and unit-tested (`params`, `packet`, `geometry`, `trigger`, `tracker`, `beam_fsm`, with a decision log in `controller.events`). The SUMO runner works: `sim/` (scenarios `straight` and `curve`, TraCI runner, sensor/channel/driver models) and `analysis/` (metrics, plots). The `traffic` scenario and the penetration sweep (`python -m sim.sweep`) are built. The scenario suite (`python -m sim.suite`: parallel, median, same-direction, overtake, braking, standoff, turn-off, dropout, spoofing) and the override sweep (`python -m sim.suite --override-sweep`) are built. Not built yet: map-error model, hill/swerve scenarios, OSM map matching, photometric glare model, `README.md`.
 
 Run a comparison: `./.venv/bin/python -m sim.run --scenario straight --compare --plot output/straight.png` (add `--gui` to watch; `output/` is git-ignored).
 
-Environment: virtual env at `.venv` (SUMO 1.29.0 via pip). Run tests with `./.venv/bin/python -m pytest -q` (78 tests, about 35 s; the Monte Carlo noise tests and the SUMO integration tests are the slow ones).
+Environment: virtual env at `.venv` (SUMO 1.29.0 via pip). Run tests with `./.venv/bin/python -m pytest -q` (about 96 tests; the SUMO integration tests and the Monte Carlo noise tests are the slow ones, a few minutes in total; do not run them while a sweep is using the CPU).
 `sumo-gui` must be launched as a separate process with `--start` and an explicit `--remote-port`, then connected with `traci.init(port)`; `traci.start([... "sumo-gui" ...])` hangs.
 
 ## Design rules that must hold
@@ -43,6 +43,10 @@ Environment: virtual env at `.venv` (SUMO 1.29.0 via pip). Run tests with `./.ve
 - Include the penetration-rate sweep and the override-suspension sweep (0/10/30/60 s).
 
 - The glare metric is a **geometric proxy with placeholder numbers**. Never quote a glare reduction without stating the assumed glare range (the metrics print a sweep). After an oncoming pass the beams point away from each other, so a post-pass hold is not about mirror glare.
+
+- Metrics use the module's decision log joined to simulator truth. An **early release** means the beam was actually released while the partner was still approaching; keep a hand-built trace test that must flag one, because an earlier version of the metric could never fire.
+- Glare reduction grows roughly like p squared with penetration (both vehicles must be equipped). Never present a single-penetration number without saying so.
+- Do not launch background jobs with `&` inside a background command: the wrapper exits at once and the job is silently orphaned.
 
 ## Honesty rules (hackathon requirement)
 

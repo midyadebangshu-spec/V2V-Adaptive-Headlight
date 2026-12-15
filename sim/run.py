@@ -18,8 +18,8 @@ def _fmt(v):
 def _print(name: str, m: dict) -> None:
     print(f"\n== {name} ==")
     for k in ("glare_exposure_s", "correct_dip_rate", "mean_dip_range_m", "mean_release_lag_s",
-              "early_releases", "flicker_total", "veto_before_crossing_s", "veto_after_crossing_s",
-              "packets_sent", "packets_delivered"):
+              "early_releases", "flicker_total", "veto_total_s", "veto_unjustified_s",
+              "equipped_share", "packets_sent", "packets_delivered"):
         print(f"  {k:26s} {_fmt(m[k])}")
     sweep = "  ".join(f"{int(r)}m:{v:.1f}" for r, v in m["glare_by_range_s"].items())
     print(f"  glare vs assumed glare range (placeholder!)  {sweep}")

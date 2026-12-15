@@ -13,21 +13,25 @@ import math
 import os
 import random
 import socket
+import shutil
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Tuple
 
 import sumolib
 import traci
+import traci.constants as tc
 
 from v2v.beam_fsm import BeamController, Event, Inputs, State
 from v2v.geometry import OwnState, local_to_latlon, heading_diff
 from v2v.packet import Packet, PseudonymRotator
 from v2v.params import Params
-from sim.models import (Channel, ChannelConfig, Driver, DriverConfig, SensorConfig, VehicleSensors)
+from sim.models import (Channel, ChannelConfig, Driver, DriverConfig, SensorConfig, Spoof, VehicleSensors)
 from sim.scenarios import build
 
+VIEW_RANGE_M = 400.0             # [P] a driver reacts to oncoming vehicles within this range
 LAT0, LON0 = 13.0, 80.0          # map origin for the lat/lon the module sees
 
 
@@ -44,6 +48,7 @@ class SimConfig:
     channel: ChannelConfig = field(default_factory=ChannelConfig)
     driver: DriverConfig = field(default_factory=DriverConfig)
     scenario_args: Tuple[Tuple[str, float], ...] = ()
+    spoofs: Tuple[Spoof, ...] = ()
     gui: bool = False
     gui_delay_ms: int = 60
     screenshots: Tuple[float, ...] = ()   # GUI only: simulation times (s) at which to save a PNG
@@ -69,10 +74,14 @@ class Trace:
     rows: List[Row] = field(default_factory=list)
     events: Dict[str, List[Event]] = field(default_factory=dict)
     stats: Dict[str, int] = field(default_factory=dict)
+    pseudonyms: Dict[str, str] = field(default_factory=dict)   # rotating packet ID -> true vehicle id (metrics only)
 
 
 class _Agent:
-    def __init__(self, vid: str, equipped: bool, cfg: SimConfig, rng: random.Random):
+    def __init__(self, vid: str, equipped: bool, cfg: SimConfig):
+        # Per-vehicle seeding: a vehicle gets the same sensor noise, driver and ID
+        # stream whatever the penetration, so sweeps compare like with like.
+        rng = random.Random(f"{cfg.seed}-{vid}-agent")
         self.vid = vid
         self.equipped = equipped
         self.sensors = VehicleSensors(random.Random(rng.getrandbits(32)), cfg.sensors, cfg.step_s)
@@ -83,6 +92,7 @@ class _Agent:
         self.prev_heading: Optional[float] = None
         self.own: Optional[OwnState] = None
         self.next_tx = 0.0
+        self.vetoed = False            # was DIPPED after the last control step
 
 
 def _free_port() -> int:
@@ -135,6 +145,29 @@ def _oncoming_truth(me: Tuple[float, float, float], others: Dict[str, Tuple[floa
     return ahead, behind
 
 
+def _spoof_packet(sp: Spoof, t: float, seed: int, captured: List[Packet]) -> Optional[Packet]:
+    uid = f"spoof-{sp.kind}-{seed}"
+    if sp.kind == "replay":
+        return captured[0] if captured else None
+    along = sp.speed * (t - sp.t_start) if sp.kind in ("moving", "fast") else 0.0
+    x = sp.x + along * math.sin(math.radians(sp.heading))
+    y = sp.y + along * math.cos(math.radians(sp.heading))
+    lat, lon = local_to_latlon(LAT0, LON0, x, y)
+    speed = 150.0 if sp.kind == "fast" else sp.speed
+    return Packet(uid, t, lat, lon, speed, sp.heading, 0.0, True, "wheel")
+
+
+def _apply_action(kind: str, vid: str, value: float, dur: float) -> None:
+    if kind == "slow":
+        if value > traci.vehicle.getMaxSpeed(vid):
+            traci.vehicle.setMaxSpeed(vid, value)
+        traci.vehicle.slowDown(vid, value, dur)
+    elif kind == "speed":
+        traci.vehicle.setSpeed(vid, value)
+    else:
+        raise ValueError(f"unknown action {kind!r}")
+
+
 def _draw(agents: Dict[str, _Agent], truth, drawn: set) -> None:
     """GUI only: colour by beam state, draw a beam cone."""
     for vid, a in agents.items():
@@ -169,12 +202,15 @@ def _frame(truth) -> None:
 
 def run(cfg: SimConfig) -> Trace:
     rng = random.Random(cfg.seed)
-    workdir = os.path.join(cfg.workdir, "scenarios", cfg.scenario)
-    sc = build(cfg.scenario, workdir, **dict(cfg.scenario_args))
+    os.makedirs(os.path.join(cfg.workdir, "scenarios"), exist_ok=True)
+    workdir = tempfile.mkdtemp(prefix=f"{cfg.scenario}-s{cfg.seed}-", dir=os.path.join(cfg.workdir, "scenarios"))
+    sc = build(cfg.scenario, workdir, seed=cfg.seed, **dict(cfg.scenario_args))
     channel = Channel(random.Random(rng.getrandbits(32)), cfg.channel)
     trace = Trace(cfg)
     agents: Dict[str, _Agent] = {}
     drawn: set = set()
+    fired: set = set()
+    captured: List[Packet] = []
     proc = _start_sumo(cfg, sc.net, sc.routes)
     tx_period = 1.0 / cfg.channel.tx_hz
     dt = cfg.step_s
@@ -182,16 +218,25 @@ def run(cfg: SimConfig) -> Trace:
         while True:
             traci.simulationStep()
             t = round(traci.simulation.getTime(), 6)
-            ids = list(traci.vehicle.getIDList())
-            if t > sc.end_time or (not ids and t > 1.0):
+            for vid in traci.simulation.getDepartedIDList():
+                traci.vehicle.subscribe(vid, [tc.VAR_POSITION, tc.VAR_ANGLE, tc.VAR_SPEED])
+            res = traci.vehicle.getAllSubscriptionResults()    # one round trip for every vehicle
+            ids = list(res)
+            if t > sc.end_time or (not ids and traci.simulation.getMinExpectedNumber() == 0):
                 break
+            for i, (ta, avid, akind, aval, adur) in enumerate(sc.actions):
+                if i not in fired and t + 1e-9 >= ta and avid in res:
+                    fired.add(i)
+                    _apply_action(akind, avid, aval, adur)
             truth: Dict[str, Tuple[float, float, float, float]] = {}
             for vid in ids:
-                x, y = traci.vehicle.getPosition(vid)
-                truth[vid] = (x, y, traci.vehicle.getAngle(vid), traci.vehicle.getSpeed(vid))
+                r = res[vid]
+                (x, y) = r[tc.VAR_POSITION]
+                truth[vid] = (x, y, r[tc.VAR_ANGLE], r[tc.VAR_SPEED])
                 if vid not in agents:
-                    equipped = cfg.system and rng.random() < cfg.penetration
-                    agents[vid] = _Agent(vid, equipped, cfg, rng)
+                    # Nested assignment: equipped at penetration p implies equipped at any p' > p.
+                    u = random.Random(f"{cfg.seed}-{vid}-equip").random()
+                    agents[vid] = _Agent(vid, cfg.system and u < cfg.penetration, cfg)
 
             # 1. measure own state, 2. transmit
             positions = {v: (truth[v][0], truth[v][1]) for v in ids}
@@ -206,7 +251,21 @@ def run(cfg: SimConfig) -> Trace:
                 if a.equipped and t + 1e-9 >= a.next_tx:
                     a.next_tx = t + tx_period
                     pkt = Packet(a.ids.id_at(t), t, lat, lon, ns, nh, nyaw, a.beam_high, "wheel")
+                    trace.pseudonyms[pkt.vehicle_id] = vid
+                    if len(captured) < 1 and t > 5.0:
+                        captured.append(pkt)
                     channel.broadcast(t, vid, pkt, positions)
+
+            # 2b. attackers
+            for k, sp in enumerate(cfg.spoofs):
+                if sp.t_start <= t < sp.t_end and (t + 1e-9) % tx_period < dt:
+                    fake = _spoof_packet(sp, t, k, captured)
+                    if fake is None:
+                        continue
+                    for rid, r in agents.items():
+                        if rid in truth and r.equipped and r.own is not None \
+                                and math.hypot(truth[rid][0] - sp.x, truth[rid][1] - sp.y) <= sp.range_m:
+                            r.ctl.on_packet(fake, r.own, t)
 
             # 3. deliver
             for rid, pkt in channel.pop_due(t):
@@ -222,8 +281,13 @@ def run(cfg: SimConfig) -> Trace:
                 ahead, behind = _oncoming_truth((x, y, h), others, vid)
                 request = a.driver.request_high(ahead, behind)
                 if a.equipped:
-                    d = a.ctl.step(t, a.own, Inputs(request_high=request, ambient_lux=cfg.ambient_lux))
+                    # A human only reacts to oncoming traffic they can see: nothing within view = no reason for the veto.
+                    visible = ahead if ahead is not None and ahead <= VIEW_RANGE_M else None
+                    press = a.driver.wants_override(a.vetoed, visible, dt)
+                    d = a.ctl.step(t, a.own, Inputs(request_high=request, override=press,
+                                                    ambient_lux=cfg.ambient_lux))
                     a.beam_high, state = d.output_high, d.state.value
+                    a.vetoed = d.state is State.DIPPED
                 else:
                     a.beam_high, state = request, "plain"
                 trace.rows.append(Row(t, vid, x, y, h, v, a.beam_high, state, a.equipped))
@@ -243,6 +307,7 @@ def run(cfg: SimConfig) -> Trace:
             pass
         if proc is not None:
             proc.terminate()
+        shutil.rmtree(workdir, ignore_errors=True)
 
     for vid, a in agents.items():
         if a.ctl is not None:

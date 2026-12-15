@@ -133,6 +133,9 @@ class DriverConfig:
     dip_distance_m: float = 100.0      # [P] for 'fixed', mean for 'normal'
     dip_sigma_m: float = 40.0          # [P] for 'normal'
     restore_after_m: float = 30.0      # [P] drivers restore this far after passing
+    # Impatience: a driver who sits on the system's low beam for this long with NO oncoming
+    # vehicle ahead presses the override gesture. None = never overrides. [P], not measured.
+    impatient_s: Optional[float] = None
 
 
 class Driver:
@@ -147,6 +150,20 @@ class Driver:
         else:
             raise ValueError(f"unknown driver mode {cfg.mode}")
         self._dipped = False
+        self._vetoed_idle_s = 0.0
+
+    def wants_override(self, vetoed: bool, oncoming_ahead: Optional[float], dt: float) -> bool:
+        """True on the step the driver loses patience with an unjustified veto."""
+        if self.cfg.impatient_s is None:
+            return False
+        if vetoed and oncoming_ahead is None:
+            self._vetoed_idle_s += dt
+            if self._vetoed_idle_s >= self.cfg.impatient_s - 1e-9:
+                self._vetoed_idle_s = 0.0
+                return True
+        else:
+            self._vetoed_idle_s = 0.0
+        return False
 
     def request_high(self, nearest_oncoming_ahead: Optional[float], nearest_oncoming_behind: Optional[float]) -> bool:
         """Takes TRUE distances (a human sees the other car): ahead = approaching oncoming
@@ -161,3 +178,23 @@ class Driver:
         elif self._dipped and nearest_oncoming_ahead is None and nearest_oncoming_behind is None:
             self._dipped = False
         return not self._dipped
+
+
+# ------------------------------------------------------------------ attacker
+@dataclass(frozen=True)
+class Spoof:
+    """A roadside transmitter injecting fake packets at 10 Hz into every equipped vehicle within range.
+
+    kind 'moving'  a phantom oncoming vehicle: consistent position, speed and heading (hard to detect)
+    kind 'static'  claims to be moving but its position never changes (a stopped phantom)
+    kind 'replay'  re-sends the first genuine packet it heard from anybody, unchanged
+    kind 'fast'    claims an impossible speed
+    """
+    kind: str
+    t_start: float
+    t_end: float
+    x: float = 800.0
+    y: float = 0.0
+    heading: float = 270.0
+    speed: float = 20.0
+    range_m: float = 600.0

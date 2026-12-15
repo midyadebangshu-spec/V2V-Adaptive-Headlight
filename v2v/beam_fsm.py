@@ -50,7 +50,9 @@ class State(Enum):
 class Event:
     """One entry of the decision log: what the module decided and why.
 
-    kinds: 'dip', 'release', 'state', 'override', 'reject'.
+    kinds: 'dip', 'track_clear' (one track no longer needs the veto), 'release'
+    (the beam is actually released, after every track is clear), 'state',
+    'override', 'reject'.
     The metrics stage joins these with simulator ground truth.
     """
     t: float
@@ -90,6 +92,17 @@ class BeamController:
         self._light_gated = False
 
     # ------------------------------------------------------------------ input
+    def _relative(self, t: Track, own: OwnState, now: float):
+        """compute_relative memoised per (track packet, own state, time): the same
+        geometry is needed by on_packet, the engage check and the release check
+        within one step."""
+        c = t.rel_cache
+        if c is not None and c[0] is t.packet and c[1] is own and c[2] == now:
+            return c[3]
+        rel = compute_relative(own, t.packet, now)
+        t.rel_cache = (t.packet, own, now, rel)
+        return rel
+
     def on_packet(self, pkt: Packet, own: OwnState, now: float) -> None:
         if pkt.vehicle_id == self.own_id:
             return
@@ -98,8 +111,8 @@ class BeamController:
             self.stats[reason] += 1
             self.events.append(Event(now, "reject", pkt.vehicle_id, {"reason": reason}))
             return
-        rel = compute_relative(own, pkt, now)
         t = self.tracks.update(pkt, now)
+        rel = self._relative(t, own, now)
         if trigger_condition(rel, self.p):
             t.confirm_count += 1
         else:
@@ -176,7 +189,7 @@ class BeamController:
         for t in self.tracks.all():
             if not t.engaged and self._is_triggering(t, own, now):
                 t.engaged = True
-                rel = compute_relative(own, t.packet, now)
+                rel = self._relative(t, own, now)
                 self._update_release(t, rel, now)
                 self.events.append(Event(now, "dip", t.vehicle_id, {
                     "est_range": rel.range, "est_closing": rel.closing_speed,
@@ -188,6 +201,10 @@ class BeamController:
             self.state = State.DIPPED
             reason = "oncoming vehicle"
             reasons = [(t, self._track_clear(t, own, now)) for t in engaged]
+            for t, r in reasons:           # per-track log: when each track STOPPED needing the veto
+                if r and not t.clear_logged:
+                    t.clear_logged = True
+                    self.events.append(Event(now, "track_clear", t.vehicle_id, {"how": r}))
             if all(r for _, r in reasons):
                 for t, r in reasons:
                     self.events.append(Event(now, "release", t.vehicle_id, {"how": r}))
@@ -240,7 +257,7 @@ class BeamController:
             return False
         if t.confirm_count < self.p.n_confirm:
             return False
-        return trigger_condition(compute_relative(own, t.packet, now), self.p)
+        return trigger_condition(self._relative(t, own, now), self.p)
 
     def _update_release(self, t: Track, rel, now: float) -> None:
         """Maintain the FALLBACK estimate release_time = crossing + allowance,
@@ -272,7 +289,7 @@ class BeamController:
         p = self.p
         age = now - t.rx_time
         if age <= p.packet_timeout:                    # track alive: MEASURED evidence
-            rel = compute_relative(own, t.packet, now)
+            rel = self._relative(t, own, now)
             if t.passed:
                 # Primary release: seen to pass, at least allowance_floor since
                 # closest approach (GPS error at the crossing), and MEASURED
