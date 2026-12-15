@@ -1,0 +1,2222 @@
+[
+ {
+  "penetration": 0.0,
+  "seed": 0,
+  "glare_400_s": 1385.3,
+  "glare_200_s": 906.2,
+  "glare_by_range_s": {
+   "100.0": 471.20000000000005,
+   "150.0": 700.5,
+   "200.0": 906.2,
+   "300.0": 1213.4,
+   "400.0": 1385.3
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 0,
+  "glare_400_s": 1385.3,
+  "glare_200_s": 906.2,
+  "glare_by_range_s": {
+   "100.0": 471.20000000000005,
+   "150.0": 700.5,
+   "200.0": 906.2,
+   "300.0": 1213.4,
+   "400.0": 1385.3
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 0,
+  "glare_400_s": 1352.8,
+  "glare_200_s": 876.1,
+  "glare_by_range_s": {
+   "100.0": 453.40000000000003,
+   "150.0": 674.7,
+   "200.0": 876.1,
+   "300.0": 1181.2,
+   "400.0": 1352.8
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 4,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 40,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 100,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.027777777777777776,
+  "early_releases": 0,
+  "mean_dip_range_m": 183.5880870696336,
+  "mean_release_lag_s": 1.3500000000000014,
+  "veto_total_s": 50.5,
+  "veto_unjustified_s": 7.800000000000002,
+  "flicker_total": 16,
+  "equipped_share": 0.16666666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 0,
+  "glare_400_s": 1246.7,
+  "glare_200_s": 739.0,
+  "glare_by_range_s": {
+   "100.0": 359.8,
+   "150.0": 553.1,
+   "200.0": 739.0,
+   "300.0": 1041.4,
+   "400.0": 1246.7
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 30,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 72,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 42,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.20833333333333334,
+  "early_releases": 0,
+  "mean_dip_range_m": 178.13472697434645,
+  "mean_release_lag_s": 1.451666666666668,
+  "veto_total_s": 321.40000000000003,
+  "veto_unjustified_s": 23.8,
+  "flicker_total": 86,
+  "equipped_share": 0.4583333333333333,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 0,
+  "glare_400_s": 996.3,
+  "glare_200_s": 442.0,
+  "glare_by_range_s": {
+   "100.0": 201.8,
+   "150.0": 311.1,
+   "200.0": 442.0,
+   "300.0": 766.0,
+   "400.0": 996.3
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 72,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 60,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 12,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.5,
+  "early_releases": 0,
+  "mean_dip_range_m": 186.32583718127967,
+  "mean_release_lag_s": 1.3847222222222233,
+  "veto_total_s": 648.6,
+  "veto_unjustified_s": 35.3,
+  "flicker_total": 144,
+  "equipped_share": 0.7083333333333334,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 0,
+  "glare_400_s": 423.5,
+  "glare_200_s": 41.9,
+  "glare_by_range_s": {
+   "100.0": 0.0,
+   "150.0": 0.0,
+   "200.0": 41.9,
+   "300.0": 268.6,
+   "400.0": 423.5
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 1.0,
+  "early_releases": 0,
+  "mean_dip_range_m": 183.92899091394014,
+  "mean_release_lag_s": 1.401041666666667,
+  "veto_total_s": 1098.5,
+  "veto_unjustified_s": 73.1,
+  "flicker_total": 216,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.0,
+  "seed": 1,
+  "glare_400_s": 1323.6,
+  "glare_200_s": 840.8,
+  "glare_by_range_s": {
+   "100.0": 440.80000000000007,
+   "150.0": 648.5000000000001,
+   "200.0": 840.8,
+   "300.0": 1115.4,
+   "400.0": 1323.6
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 1,
+  "glare_400_s": 1323.6,
+  "glare_200_s": 840.8,
+  "glare_by_range_s": {
+   "100.0": 440.80000000000007,
+   "150.0": 648.5000000000001,
+   "200.0": 840.8,
+   "300.0": 1115.4,
+   "400.0": 1323.6
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 24,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 120,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.08333333333333333,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 1,
+  "glare_400_s": 1292.1,
+  "glare_200_s": 771.9000000000001,
+  "glare_by_range_s": {
+   "100.0": 401.0,
+   "150.0": 589.7,
+   "200.0": 771.9000000000001,
+   "300.0": 1055.3000000000002,
+   "400.0": 1292.1
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 9,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 54,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 81,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0625,
+  "early_releases": 0,
+  "mean_dip_range_m": 180.68494141079174,
+  "mean_release_lag_s": 1.4444444444444429,
+  "veto_total_s": 81.2,
+  "veto_unjustified_s": 0.1,
+  "flicker_total": 24,
+  "equipped_share": 0.25,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 1,
+  "glare_400_s": 1244.2,
+  "glare_200_s": 605.2,
+  "glare_by_range_s": {
+   "100.0": 292.1,
+   "150.0": 439.90000000000003,
+   "200.0": 605.2,
+   "300.0": 952.2,
+   "400.0": 1244.2
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 30,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 72,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 42,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.20833333333333334,
+  "early_releases": 0,
+  "mean_dip_range_m": 182.98291402507806,
+  "mean_release_lag_s": 1.4383333333333346,
+  "veto_total_s": 266.8,
+  "veto_unjustified_s": 9.3,
+  "flicker_total": 62,
+  "equipped_share": 0.4583333333333333,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 1,
+  "glare_400_s": 910.1,
+  "glare_200_s": 233.60000000000002,
+  "glare_by_range_s": {
+   "100.0": 102.30000000000001,
+   "150.0": 156.10000000000002,
+   "200.0": 233.60000000000002,
+   "300.0": 559.2,
+   "400.0": 910.1
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 110,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 32,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 2,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.7638888888888888,
+  "early_releases": 0,
+  "mean_dip_range_m": 185.2546337925241,
+  "mean_release_lag_s": 1.378181818181818,
+  "veto_total_s": 755.7,
+  "veto_unjustified_s": 44.30000000000001,
+  "flicker_total": 138,
+  "equipped_share": 0.875,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 1,
+  "glare_400_s": 654.2,
+  "glare_200_s": 34.6,
+  "glare_by_range_s": {
+   "100.0": 0.0,
+   "150.0": 0.0,
+   "200.0": 34.6,
+   "300.0": 324.8,
+   "400.0": 654.2
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 1.0,
+  "early_releases": 0,
+  "mean_dip_range_m": 184.91936391322437,
+  "mean_release_lag_s": 1.3826388888888883,
+  "veto_total_s": 1005.9000000000001,
+  "veto_unjustified_s": 85.30000000000001,
+  "flicker_total": 180,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.0,
+  "seed": 2,
+  "glare_400_s": 1232.0,
+  "glare_200_s": 800.1000000000001,
+  "glare_by_range_s": {
+   "100.0": 454.6,
+   "150.0": 635.6,
+   "200.0": 800.1000000000001,
+   "300.0": 1059.4,
+   "400.0": 1232.0
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 2,
+  "glare_400_s": 1216.6,
+  "glare_200_s": 763.8,
+  "glare_by_range_s": {
+   "100.0": 429.3,
+   "150.0": 606.9000000000001,
+   "200.0": 763.8,
+   "300.0": 1028.1,
+   "400.0": 1216.6
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 3,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 42,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 99,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.020833333333333332,
+  "early_releases": 0,
+  "mean_dip_range_m": 175.85810512462103,
+  "mean_release_lag_s": 1.349999999999999,
+  "veto_total_s": 38.400000000000006,
+  "veto_unjustified_s": 1.4000000000000001,
+  "flicker_total": 12,
+  "equipped_share": 0.16666666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 2,
+  "glare_400_s": 1162.9,
+  "glare_200_s": 714.1000000000001,
+  "glare_by_range_s": {
+   "100.0": 398.9,
+   "150.0": 566.0,
+   "200.0": 714.1000000000001,
+   "300.0": 976.5,
+   "400.0": 1162.9
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 8,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 56,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 80,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.05555555555555555,
+  "early_releases": 0,
+  "mean_dip_range_m": 178.45039242610298,
+  "mean_release_lag_s": 1.3437500000000036,
+  "veto_total_s": 100.80000000000001,
+  "veto_unjustified_s": 5.5,
+  "flicker_total": 30,
+  "equipped_share": 0.25,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 2,
+  "glare_400_s": 1000.3,
+  "glare_200_s": 526.7,
+  "glare_by_range_s": {
+   "100.0": 282.40000000000003,
+   "150.0": 405.8,
+   "200.0": 526.7,
+   "300.0": 777.7,
+   "400.0": 1000.3
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 42,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 72,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 30,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.2916666666666667,
+  "early_releases": 0,
+  "mean_dip_range_m": 180.52739586521525,
+  "mean_release_lag_s": 1.4059523809523822,
+  "veto_total_s": 388.90000000000003,
+  "veto_unjustified_s": 28.200000000000003,
+  "flicker_total": 98,
+  "equipped_share": 0.5416666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 2,
+  "glare_400_s": 902.9,
+  "glare_200_s": 449.1,
+  "glare_by_range_s": {
+   "100.0": 237.5,
+   "150.0": 342.6,
+   "200.0": 449.1,
+   "300.0": 679.6000000000001,
+   "400.0": 902.9
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 64,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 64,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 16,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.4444444444444444,
+  "early_releases": 0,
+  "mean_dip_range_m": 178.11429296032057,
+  "mean_release_lag_s": 1.4187500000000006,
+  "veto_total_s": 487.40000000000003,
+  "veto_unjustified_s": 34.800000000000004,
+  "flicker_total": 118,
+  "equipped_share": 0.6666666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 2,
+  "glare_400_s": 380.0,
+  "glare_200_s": 41.7,
+  "glare_by_range_s": {
+   "100.0": 0.0,
+   "150.0": 0.0,
+   "200.0": 41.7,
+   "300.0": 203.2,
+   "400.0": 380.0
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 1.0,
+  "early_releases": 0,
+  "mean_dip_range_m": 178.4067908391899,
+  "mean_release_lag_s": 1.3875000000000008,
+  "veto_total_s": 943.6,
+  "veto_unjustified_s": 66.10000000000001,
+  "flicker_total": 190,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.0,
+  "seed": 3,
+  "glare_400_s": 1324.6,
+  "glare_200_s": 804.5000000000001,
+  "glare_by_range_s": {
+   "100.0": 426.20000000000005,
+   "150.0": 620.9000000000001,
+   "200.0": 804.5000000000001,
+   "300.0": 1109.0,
+   "400.0": 1324.6
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 3,
+  "glare_400_s": 1324.6,
+  "glare_200_s": 804.5000000000001,
+  "glare_by_range_s": {
+   "100.0": 426.20000000000005,
+   "150.0": 620.9000000000001,
+   "200.0": 804.5000000000001,
+   "300.0": 1109.0,
+   "400.0": 1324.6
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 12,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 132,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.041666666666666664,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 3,
+  "glare_400_s": 1289.4,
+  "glare_200_s": 765.8000000000002,
+  "glare_by_range_s": {
+   "100.0": 407.8,
+   "150.0": 591.4000000000001,
+   "200.0": 765.8000000000002,
+   "300.0": 1071.0,
+   "400.0": 1289.4
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 4,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 52,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 88,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.027777777777777776,
+  "early_releases": 0,
+  "mean_dip_range_m": 198.87882496266974,
+  "mean_release_lag_s": 1.2250000000000014,
+  "veto_total_s": 44.0,
+  "veto_unjustified_s": 4.5,
+  "flicker_total": 14,
+  "equipped_share": 0.20833333333333334,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 3,
+  "glare_400_s": 1131.2,
+  "glare_200_s": 560.6,
+  "glare_by_range_s": {
+   "100.0": 271.7,
+   "150.0": 408.40000000000003,
+   "200.0": 560.6,
+   "300.0": 889.4000000000001,
+   "400.0": 1131.2
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 36,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 84,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 24,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.25,
+  "early_releases": 0,
+  "mean_dip_range_m": 190.1087982480601,
+  "mean_release_lag_s": 1.3513888888888883,
+  "veto_total_s": 351.8,
+  "veto_unjustified_s": 23.000000000000004,
+  "flicker_total": 94,
+  "equipped_share": 0.5416666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 3,
+  "glare_400_s": 959.2,
+  "glare_200_s": 368.50000000000006,
+  "glare_by_range_s": {
+   "100.0": 149.5,
+   "150.0": 240.2,
+   "200.0": 368.50000000000006,
+   "300.0": 696.1000000000001,
+   "400.0": 959.2
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 80,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 56,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 8,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.5555555555555556,
+  "early_releases": 0,
+  "mean_dip_range_m": 186.49158346440657,
+  "mean_release_lag_s": 1.3668749999999996,
+  "veto_total_s": 684.8000000000001,
+  "veto_unjustified_s": 43.00000000000001,
+  "flicker_total": 174,
+  "equipped_share": 0.75,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 3,
+  "glare_400_s": 581.8,
+  "glare_200_s": 59.60000000000001,
+  "glare_by_range_s": {
+   "100.0": 0.0,
+   "150.0": 0.0,
+   "200.0": 59.60000000000001,
+   "300.0": 355.90000000000003,
+   "400.0": 581.8
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 1.0,
+  "early_releases": 0,
+  "mean_dip_range_m": 182.58361346054284,
+  "mean_release_lag_s": 1.3937499999999998,
+  "veto_total_s": 964.1,
+  "veto_unjustified_s": 78.30000000000001,
+  "flicker_total": 220,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.0,
+  "seed": 4,
+  "glare_400_s": 1019.0000000000001,
+  "glare_200_s": 795.8000000000001,
+  "glare_by_range_s": {
+   "100.0": 466.0,
+   "150.0": 644.7,
+   "200.0": 795.8000000000001,
+   "300.0": 948.1,
+   "400.0": 1019.0000000000001
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 4,
+  "glare_400_s": 1019.0000000000001,
+  "glare_200_s": 794.0,
+  "glare_by_range_s": {
+   "100.0": 457.4,
+   "150.0": 639.9000000000001,
+   "200.0": 794.0,
+   "300.0": 948.1,
+   "400.0": 1019.0000000000001
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 3,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 42,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 99,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.020833333333333332,
+  "early_releases": 0,
+  "mean_dip_range_m": 171.27340276178893,
+  "mean_release_lag_s": 1.599999999999999,
+  "veto_total_s": 38.7,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 12,
+  "equipped_share": 0.16666666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 4,
+  "glare_400_s": 958.4,
+  "glare_200_s": 598.2,
+  "glare_by_range_s": {
+   "100.0": 328.5,
+   "150.0": 465.5,
+   "200.0": 598.2,
+   "300.0": 819.8000000000001,
+   "400.0": 958.4
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 25,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 70,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 49,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.1736111111111111,
+  "early_releases": 0,
+  "mean_dip_range_m": 180.81055055786263,
+  "mean_release_lag_s": 1.4560000000000004,
+  "veto_total_s": 260.8,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 66,
+  "equipped_share": 0.4166666666666667,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 4,
+  "glare_400_s": 818.9000000000001,
+  "glare_200_s": 436.4,
+  "glare_by_range_s": {
+   "100.0": 221.0,
+   "150.0": 322.8,
+   "200.0": 436.4,
+   "300.0": 674.8000000000001,
+   "400.0": 818.9000000000001
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 48,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 72,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 24,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.3333333333333333,
+  "early_releases": 0,
+  "mean_dip_range_m": 180.11141265258675,
+  "mean_release_lag_s": 1.445833333333334,
+  "veto_total_s": 417.0,
+  "veto_unjustified_s": 8.9,
+  "flicker_total": 80,
+  "equipped_share": 0.5833333333333334,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 4,
+  "glare_400_s": 608.8,
+  "glare_200_s": 267.9,
+  "glare_by_range_s": {
+   "100.0": 120.4,
+   "150.0": 181.8,
+   "200.0": 267.9,
+   "300.0": 473.4,
+   "400.0": 608.8
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 96,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 48,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 0.6666666666666666,
+  "early_releases": 0,
+  "mean_dip_range_m": 180.24232811827767,
+  "mean_release_lag_s": 1.4203124999999999,
+  "veto_total_s": 655.7,
+  "veto_unjustified_s": 11.8,
+  "flicker_total": 98,
+  "equipped_share": 0.8333333333333334,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 4,
+  "glare_400_s": 271.9,
+  "glare_200_s": 32.5,
+  "glare_by_range_s": {
+   "100.0": 0.0,
+   "150.0": 0.0,
+   "200.0": 32.5,
+   "300.0": 181.6,
+   "400.0": 271.9
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 1.0,
+  "early_releases": 0,
+  "mean_dip_range_m": 180.08907577055075,
+  "mean_release_lag_s": 1.412152777777778,
+  "veto_total_s": 884.6,
+  "veto_unjustified_s": 33.900000000000006,
+  "flicker_total": 108,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.0,
+  "seed": 5,
+  "glare_400_s": 1262.4,
+  "glare_200_s": 822.3,
+  "glare_by_range_s": {
+   "100.0": 461.1,
+   "150.0": 660.9000000000001,
+   "200.0": 822.3,
+   "300.0": 1089.1999999999998,
+   "400.0": 1262.4
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 5,
+  "glare_400_s": 1261.0,
+  "glare_200_s": 815.4,
+  "glare_by_range_s": {
+   "100.0": 452.90000000000003,
+   "150.0": 652.7,
+   "200.0": 815.4,
+   "300.0": 1084.3,
+   "400.0": 1261.0
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 2,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 32,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 110,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.013888888888888888,
+  "early_releases": 0,
+  "mean_dip_range_m": 188.05219154778558,
+  "mean_release_lag_s": 1.375,
+  "veto_total_s": 25.3,
+  "veto_unjustified_s": 1.4000000000000001,
+  "flicker_total": 8,
+  "equipped_share": 0.125,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 5,
+  "glare_400_s": 1213.6000000000001,
+  "glare_200_s": 729.6,
+  "glare_by_range_s": {
+   "100.0": 386.1,
+   "150.0": 561.3000000000001,
+   "200.0": 729.6,
+   "300.0": 1014.3,
+   "400.0": 1213.6000000000001
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 15,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 66,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 63,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.10416666666666667,
+  "early_releases": 0,
+  "mean_dip_range_m": 172.3214525452236,
+  "mean_release_lag_s": 1.4900000000000015,
+  "veto_total_s": 163.9,
+  "veto_unjustified_s": 4.1000000000000005,
+  "flicker_total": 48,
+  "equipped_share": 0.3333333333333333,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 5,
+  "glare_400_s": 933.5000000000001,
+  "glare_200_s": 472.1,
+  "glare_by_range_s": {
+   "100.0": 229.3,
+   "150.0": 340.5,
+   "200.0": 472.1,
+   "300.0": 730.4000000000001,
+   "400.0": 933.5000000000001
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 60,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 72,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 12,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.4166666666666667,
+  "early_releases": 0,
+  "mean_dip_range_m": 178.42969758819044,
+  "mean_release_lag_s": 1.4325000000000008,
+  "veto_total_s": 516.2,
+  "veto_unjustified_s": 38.0,
+  "flicker_total": 122,
+  "equipped_share": 0.6666666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 5,
+  "glare_400_s": 889.1,
+  "glare_200_s": 385.20000000000005,
+  "glare_by_range_s": {
+   "100.0": 162.10000000000002,
+   "150.0": 255.3,
+   "200.0": 385.20000000000005,
+   "300.0": 669.7,
+   "400.0": 889.1
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 88,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 52,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 4,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.6111111111111112,
+  "early_releases": 0,
+  "mean_dip_range_m": 180.62722333302716,
+  "mean_release_lag_s": 1.4164772727272725,
+  "veto_total_s": 639.7,
+  "veto_unjustified_s": 47.0,
+  "flicker_total": 142,
+  "equipped_share": 0.7916666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 5,
+  "glare_400_s": 481.3,
+  "glare_200_s": 50.2,
+  "glare_by_range_s": {
+   "100.0": 0.0,
+   "150.0": 0.0,
+   "200.0": 50.2,
+   "300.0": 287.70000000000005,
+   "400.0": 481.3
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 1.0,
+  "early_releases": 0,
+  "mean_dip_range_m": 183.18838781005013,
+  "mean_release_lag_s": 1.3972222222222224,
+  "veto_total_s": 958.8000000000001,
+  "veto_unjustified_s": 64.5,
+  "flicker_total": 190,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.0,
+  "seed": 6,
+  "glare_400_s": 1303.0,
+  "glare_200_s": 803.2,
+  "glare_by_range_s": {
+   "100.0": 430.4,
+   "150.0": 625.3000000000001,
+   "200.0": 803.2,
+   "300.0": 1093.7,
+   "400.0": 1303.0
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 6,
+  "glare_400_s": 1292.5000000000002,
+  "glare_200_s": 789.1,
+  "glare_by_range_s": {
+   "100.0": 424.1,
+   "150.0": 615.4,
+   "200.0": 789.1,
+   "300.0": 1079.3000000000002,
+   "400.0": 1292.5000000000002
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 2,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 32,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 110,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.013888888888888888,
+  "early_releases": 0,
+  "mean_dip_range_m": 208.67556540020345,
+  "mean_release_lag_s": 1.3249999999999957,
+  "veto_total_s": 19.400000000000002,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 6,
+  "equipped_share": 0.125,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 6,
+  "glare_400_s": 1233.3000000000002,
+  "glare_200_s": 731.7,
+  "glare_by_range_s": {
+   "100.0": 387.20000000000005,
+   "150.0": 566.1,
+   "200.0": 731.7,
+   "300.0": 1025.2,
+   "400.0": 1233.3000000000002
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 8,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 56,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 80,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.05555555555555555,
+  "early_releases": 0,
+  "mean_dip_range_m": 192.48282694639806,
+  "mean_release_lag_s": 1.4374999999999982,
+  "veto_total_s": 90.5,
+  "veto_unjustified_s": 7.400000000000001,
+  "flicker_total": 28,
+  "equipped_share": 0.25,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 6,
+  "glare_400_s": 1197.2,
+  "glare_200_s": 676.5,
+  "glare_by_range_s": {
+   "100.0": 344.3,
+   "150.0": 513.3,
+   "200.0": 676.5,
+   "300.0": 981.4000000000001,
+   "400.0": 1197.2
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 24,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 72,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 48,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.16666666666666666,
+  "early_releases": 0,
+  "mean_dip_range_m": 196.32297934947303,
+  "mean_release_lag_s": 1.3437499999999993,
+  "veto_total_s": 232.20000000000002,
+  "veto_unjustified_s": 13.600000000000001,
+  "flicker_total": 60,
+  "equipped_share": 0.4166666666666667,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 6,
+  "glare_400_s": 890.4000000000001,
+  "glare_200_s": 332.8,
+  "glare_by_range_s": {
+   "100.0": 143.3,
+   "150.0": 226.5,
+   "200.0": 332.8,
+   "300.0": 643.7,
+   "400.0": 890.4000000000001
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 90,
+    "correct_dip_rate": 0.9888888888888889
+   },
+   "one": {
+    "encounters": 48,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 6,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.6180555555555556,
+  "early_releases": 0,
+  "mean_dip_range_m": 191.90799819461856,
+  "mean_release_lag_s": 1.343016759776535,
+  "veto_total_s": 702.5,
+  "veto_unjustified_s": 49.400000000000006,
+  "flicker_total": 171,
+  "equipped_share": 0.7916666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 6,
+  "glare_400_s": 463.9,
+  "glare_200_s": 31.900000000000006,
+  "glare_by_range_s": {
+   "100.0": 0.4,
+   "150.0": 0.4,
+   "200.0": 31.900000000000006,
+   "300.0": 290.5,
+   "400.0": 463.9
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 0.9930555555555556
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 0.9930555555555556,
+  "early_releases": 0,
+  "mean_dip_range_m": 191.15645309326058,
+  "mean_release_lag_s": 1.3456445993031347,
+  "veto_total_s": 982.9000000000001,
+  "veto_unjustified_s": 77.0,
+  "flicker_total": 209,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.0,
+  "seed": 7,
+  "glare_400_s": 1275.8000000000002,
+  "glare_200_s": 815.7,
+  "glare_by_range_s": {
+   "100.0": 450.9,
+   "150.0": 648.2,
+   "200.0": 815.7,
+   "300.0": 1066.5,
+   "400.0": 1275.8000000000002
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 7,
+  "glare_400_s": 1275.8000000000002,
+  "glare_200_s": 815.7,
+  "glare_by_range_s": {
+   "100.0": 450.9,
+   "150.0": 648.2,
+   "200.0": 815.7,
+   "300.0": 1066.5,
+   "400.0": 1275.8000000000002
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 24,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 120,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.08333333333333333,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 7,
+  "glare_400_s": 1275.8000000000002,
+  "glare_200_s": 815.7,
+  "glare_by_range_s": {
+   "100.0": 450.9,
+   "150.0": 648.2,
+   "200.0": 815.7,
+   "300.0": 1066.5,
+   "400.0": 1275.8000000000002
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 24,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 120,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.08333333333333333,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 7,
+  "glare_400_s": 1250.1000000000001,
+  "glare_200_s": 786.8,
+  "glare_by_range_s": {
+   "100.0": 421.9,
+   "150.0": 616.2,
+   "200.0": 786.8,
+   "300.0": 1039.7,
+   "400.0": 1250.1000000000001
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 12,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 60,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 72,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.08333333333333333,
+  "early_releases": 0,
+  "mean_dip_range_m": 163.07886155036783,
+  "mean_release_lag_s": 1.5541666666666671,
+  "veto_total_s": 74.2,
+  "veto_unjustified_s": 6.4,
+  "flicker_total": 20,
+  "equipped_share": 0.2916666666666667,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 7,
+  "glare_400_s": 1152.1,
+  "glare_200_s": 690.5,
+  "glare_by_range_s": {
+   "100.0": 352.3,
+   "150.0": 524.9000000000001,
+   "200.0": 690.5,
+   "300.0": 939.2,
+   "400.0": 1152.1
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 30,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 72,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 42,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.20833333333333334,
+  "early_releases": 0,
+  "mean_dip_range_m": 170.36489128586575,
+  "mean_release_lag_s": 1.5016666666666667,
+  "veto_total_s": 196.20000000000002,
+  "veto_unjustified_s": 25.599999999999998,
+  "flicker_total": 54,
+  "equipped_share": 0.4583333333333333,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 7,
+  "glare_400_s": 573.0,
+  "glare_200_s": 54.900000000000006,
+  "glare_by_range_s": {
+   "100.0": 0.0,
+   "150.0": 0.0,
+   "200.0": 54.900000000000006,
+   "300.0": 332.4,
+   "400.0": 573.0
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 1.0,
+  "early_releases": 0,
+  "mean_dip_range_m": 175.04313400368233,
+  "mean_release_lag_s": 1.4718749999999998,
+  "veto_total_s": 944.5,
+  "veto_unjustified_s": 92.70000000000002,
+  "flicker_total": 184,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.0,
+  "seed": 8,
+  "glare_400_s": 1192.8000000000002,
+  "glare_200_s": 803.5,
+  "glare_by_range_s": {
+   "100.0": 452.5,
+   "150.0": 652.6000000000001,
+   "200.0": 803.5,
+   "300.0": 1013.7,
+   "400.0": 1192.8000000000002
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 8,
+  "glare_400_s": 1192.8000000000002,
+  "glare_200_s": 803.5,
+  "glare_by_range_s": {
+   "100.0": 452.5,
+   "150.0": 652.6000000000001,
+   "200.0": 803.5,
+   "300.0": 1013.7,
+   "400.0": 1192.8000000000002
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 12,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 132,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.041666666666666664,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 8,
+  "glare_400_s": 1183.5,
+  "glare_200_s": 794.2,
+  "glare_by_range_s": {
+   "100.0": 446.6,
+   "150.0": 644.0,
+   "200.0": 794.2,
+   "300.0": 1004.4,
+   "400.0": 1183.5
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 1,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 22,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 121,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.006944444444444444,
+  "early_releases": 0,
+  "mean_dip_range_m": 176.22970210640773,
+  "mean_release_lag_s": 1.4000000000000057,
+  "veto_total_s": 12.600000000000001,
+  "veto_unjustified_s": 2.8000000000000003,
+  "flicker_total": 4,
+  "equipped_share": 0.08333333333333333,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 8,
+  "glare_400_s": 1075.0,
+  "glare_200_s": 633.1,
+  "glare_by_range_s": {
+   "100.0": 341.0,
+   "150.0": 498.3,
+   "200.0": 633.1,
+   "300.0": 869.8,
+   "400.0": 1075.0
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 20,
+    "correct_dip_rate": 0.95
+   },
+   "one": {
+    "encounters": 68,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 56,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.13194444444444445,
+  "early_releases": 0,
+  "mean_dip_range_m": 175.7111758481263,
+  "mean_release_lag_s": 1.382051282051279,
+  "veto_total_s": 228.5,
+  "veto_unjustified_s": 12.4,
+  "flicker_total": 63,
+  "equipped_share": 0.375,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 8,
+  "glare_400_s": 756.1,
+  "glare_200_s": 341.5,
+  "glare_by_range_s": {
+   "100.0": 152.10000000000002,
+   "150.0": 236.5,
+   "200.0": 341.5,
+   "300.0": 546.4000000000001,
+   "400.0": 756.1
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 90,
+    "correct_dip_rate": 0.9777777777777777
+   },
+   "one": {
+    "encounters": 48,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 6,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.6111111111111112,
+  "early_releases": 0,
+  "mean_dip_range_m": 183.974914223928,
+  "mean_release_lag_s": 1.3859550561797749,
+  "veto_total_s": 649.9000000000001,
+  "veto_unjustified_s": 52.6,
+  "flicker_total": 137,
+  "equipped_share": 0.7916666666666666,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 8,
+  "glare_400_s": 405.90000000000003,
+  "glare_200_s": 41.3,
+  "glare_by_range_s": {
+   "100.0": 0.6000000000000001,
+   "150.0": 0.8,
+   "200.0": 41.3,
+   "300.0": 208.60000000000002,
+   "400.0": 405.90000000000003
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 0.9861111111111112
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 0.9861111111111112,
+  "early_releases": 0,
+  "mean_dip_range_m": 183.8421076632674,
+  "mean_release_lag_s": 1.3982517482517476,
+  "veto_total_s": 921.2,
+  "veto_unjustified_s": 78.6,
+  "flicker_total": 167,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.0,
+  "seed": 9,
+  "glare_400_s": 1128.9,
+  "glare_200_s": 808.2,
+  "glare_by_range_s": {
+   "100.0": 466.0,
+   "150.0": 653.6,
+   "200.0": 808.2,
+   "300.0": 1003.4000000000001,
+   "400.0": 1128.9
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 144,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.0,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.1,
+  "seed": 9,
+  "glare_400_s": 1128.9,
+  "glare_200_s": 808.2,
+  "glare_by_range_s": {
+   "100.0": 466.0,
+   "150.0": 653.6,
+   "200.0": 808.2,
+   "300.0": 1003.4000000000001,
+   "400.0": 1128.9
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "one": {
+    "encounters": 24,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 120,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.0,
+  "early_releases": 0,
+  "mean_dip_range_m": null,
+  "mean_release_lag_s": null,
+  "veto_total_s": 0.0,
+  "veto_unjustified_s": 0.0,
+  "flicker_total": 0,
+  "equipped_share": 0.08333333333333333,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.25,
+  "seed": 9,
+  "glare_400_s": 1128.9,
+  "glare_200_s": 794.0,
+  "glare_by_range_s": {
+   "100.0": 440.1,
+   "150.0": 630.3,
+   "200.0": 794.0,
+   "300.0": 1000.0,
+   "400.0": 1128.9
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 5,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 62,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 77,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.034722222222222224,
+  "early_releases": 0,
+  "mean_dip_range_m": 176.61083805648028,
+  "mean_release_lag_s": 1.5900000000000005,
+  "veto_total_s": 54.6,
+  "veto_unjustified_s": 0.4,
+  "flicker_total": 16,
+  "equipped_share": 0.25,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.5,
+  "seed": 9,
+  "glare_400_s": 1002.7,
+  "glare_200_s": 567.5,
+  "glare_by_range_s": {
+   "100.0": 280.8,
+   "150.0": 421.6,
+   "200.0": 567.5,
+   "300.0": 821.4,
+   "400.0": 1002.7
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 48,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 72,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 24,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.3333333333333333,
+  "early_releases": 0,
+  "mean_dip_range_m": 178.8794478922365,
+  "mean_release_lag_s": 1.4406249999999996,
+  "veto_total_s": 412.5,
+  "veto_unjustified_s": 14.9,
+  "flicker_total": 76,
+  "equipped_share": 0.5833333333333334,
+  "vehicles": 24
+ },
+ {
+  "penetration": 0.75,
+  "seed": 9,
+  "glare_400_s": 837.7,
+  "glare_200_s": 410.00000000000006,
+  "glare_by_range_s": {
+   "100.0": 201.70000000000002,
+   "150.0": 300.3,
+   "200.0": 410.00000000000006,
+   "300.0": 660.7,
+   "400.0": 837.7
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 70,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 64,
+    "correct_dip_rate": 0.0
+   },
+   "none": {
+    "encounters": 10,
+    "correct_dip_rate": 0.0
+   }
+  },
+  "correct_dip_rate": 0.4861111111111111,
+  "early_releases": 0,
+  "mean_dip_range_m": 180.56372060868011,
+  "mean_release_lag_s": 1.429285714285714,
+  "veto_total_s": 537.4,
+  "veto_unjustified_s": 26.6,
+  "flicker_total": 90,
+  "equipped_share": 0.7083333333333334,
+  "vehicles": 24
+ },
+ {
+  "penetration": 1.0,
+  "seed": 9,
+  "glare_400_s": 414.20000000000005,
+  "glare_200_s": 23.700000000000003,
+  "glare_by_range_s": {
+   "100.0": 0.0,
+   "150.0": 0.0,
+   "200.0": 23.700000000000003,
+   "300.0": 255.00000000000003,
+   "400.0": 414.20000000000005
+  },
+  "encounters": 144,
+  "by_equipment": {
+   "both": {
+    "encounters": 144,
+    "correct_dip_rate": 1.0
+   },
+   "one": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   },
+   "none": {
+    "encounters": 0,
+    "correct_dip_rate": null
+   }
+  },
+  "correct_dip_rate": 1.0,
+  "early_releases": 0,
+  "mean_dip_range_m": 186.02660567107384,
+  "mean_release_lag_s": 1.3749999999999991,
+  "veto_total_s": 927.9000000000001,
+  "veto_unjustified_s": 46.1,
+  "flicker_total": 138,
+  "equipped_share": 1.0,
+  "vehicles": 24
+ }
+]
