@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+## Project
+
+V2V adaptive headlight dipper: a proof-of-concept Python simulation (SUMO + TraCI, our own V2V and beam logic) for Road Safety Hackathon 2027 (CoERS, IIT Madras), Theme 1. Submission closes **20 Dec 2026**.
+
+**`DESIGN_SPEC.md` is the source of truth** for design decisions, state machine, parameters, metrics and scenarios. Read it before changing behaviour. If code and spec disagree, flag it and update the spec deliberately; do not drift silently.
+
+## Status
+
+Spec written. Core logic in `v2v/` is built and unit-tested (`params`, `packet`, `geometry`, `trigger`, `tracker`, `beam_fsm`). Not built yet: `sim/` (SUMO networks, routes, TraCI runner), `analysis/` (metrics, glare, plots), sensor/channel/map-error models, OSM map matching, `README.md`.
+
+Environment: virtual env at `.venv` (SUMO 1.29.0 via pip). Run tests with `./.venv/bin/python -m pytest -q` (68 tests, about 20 s; the Monte Carlo noise tests are the slow ones).
+`sumo-gui` must be launched as a separate process with `--start` and an explicit `--remote-port`, then connected with `traci.init(port)`; `traci.start([... "sumo-gui" ...])` hangs.
+
+## Design rules that must hold
+
+- **Veto-only.** The system may only suppress high beam, never turn it on. Output = driver requests high AND NOT veto.
+- **Driver always wins.** An override suspends the system for 60 s (a parameter). While suspended, keep broadcasting the true beam state.
+- **Fail-safe is pass-through.** Module fault, power loss or invalid GPS means the driver controls the beam as in a car without the system.
+- **Soft gates (daylight, low speed) never lift the veto mid-encounter** and have hysteresis; hard gates (fault, no GPS) pass through but keep engagement memory.
+- **Validate packets** (age, order, plausibility) before they touch a track; a stale or replayed packet must never regress a track.
+- **A track that stops being oncoming without passing is dropped** after `irrelevant_hold`; the veto must not stick forever.
+- **Early release is the harmful error.** While packets arrive, release only on measured evidence for every tracked vehicle: seen to pass, 1 s floor after crossing, and measured separation ≥ `gap_needed`. The crossing-time estimate + allowance is only a fallback for lost packets, with capped extrapolation.
+- **Packets carry the sensed beam state**, not the intended one.
+- **Vehicle speed, not dashboard speed.** Wheel speed first, GPS Doppler as fallback.
+
+## Code conventions
+
+- Core logic in `v2v/` must **not import SUMO or TraCI**. It takes plain inputs and returns decisions, so it is unit-testable. Only `sim/` touches SUMO.
+- Every random model (GPS, speed, channel, map error) takes an explicit seed. Runs must be reproducible.
+- All tunable numbers live in one parameters module, not inline. Values marked `[P]` in the spec are placeholders, not validated figures; keep them labelled that way in code comments.
+- Python only. Prefer the standard library plus numpy/matplotlib; add dependencies sparingly because judges must be able to rerun everything from the repo.
+- Add unit tests for any change to geometry, time-to-crossing, the state machine or the release rule.
+
+## Simulation
+
+- Headless `sumo` for Monte Carlo and metric runs; `sumo-gui` only for scenarios recorded for the demo.
+- GUI: colour vehicles by beam state, draw beam cones and radio range as polygons via TraCI. No night look is wanted.
+- Inject sensor, channel and **map errors**; a perfect map flatters the design.
+- Include the penetration-rate sweep and the override-suspension sweep (0/10/30/60 s).
+
+## Honesty rules (hackathon requirement)
+
+- Never invent statistics, costs, standards or regulation details. Mark unverified claims **[VERIFY]** and keep the open-items list in the spec up to date.
+- Report failure cases and limitations with the results, not only the wins.
+- Simulation results are not road results; say so wherever results are presented.
+
+## Working with the user
+
+- The user is the project owner (Deb M). Decisions already made are in the spec's decisions log; do not reopen them without a reason.
+- Do not commit unless asked.

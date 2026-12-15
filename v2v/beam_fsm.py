@@ -1,0 +1,273 @@
+"""Beam state machine (spec sections 9-11).
+
+States: GATED_OFF, HIGH_ALLOWED, DIPPED, SUSPENDED.
+
+Design rules enforced here:
+* Veto-only: output_high = driver requests high AND state != DIPPED. The
+  controller can never turn high beam on by itself.
+* Driver wins: an override (rising edge) suspends the system for `suspension_s`.
+* Fail-safe is pass-through: module fault or invalid GPS means the driver's
+  request goes straight to the beam. Engagement memory is kept so that a short
+  glitch does not cost a re-confirmation delay.
+* Soft gates (daylight, low own speed) have hysteresis and never lift the veto
+  during an engaged encounter (a speed drop or a lit patch of road must not
+  put high beam onto an oncoming driver).
+* Early release is the harmful error. While packets arrive, release is decided
+  by MEASURED evidence for EVERY engaged track: the vehicle has been seen to
+  pass and the measured separation has reached `gap_needed`. The estimated
+  crossing time + allowance is only a FALLBACK for lost packets, with
+  extrapolation capped at `max_extrapolate`.
+* A track that stops being oncoming without passing (U-turn, turn-off, lock-step
+  on a parallel road) is dropped after `irrelevant_hold` so the veto cannot
+  stick forever.
+* Packets are validated (age, order, plausibility) before they touch a track.
+
+The controller never imports SUMO. Feed it packets with on_packet() and call
+step() once per control tick.
+"""
+
+import math
+from collections import Counter
+from dataclasses import dataclass
+from enum import Enum
+from typing import Optional
+
+from .geometry import OwnState, compute_relative, latlon_to_local
+from .packet import Packet
+from .params import Params
+from .tracker import Track, TrackManager
+from .trigger import allowance, dip_range, is_oncoming, trigger_condition
+
+
+class State(Enum):
+    GATED_OFF = "gated_off"
+    HIGH_ALLOWED = "high_allowed"
+    DIPPED = "dipped"
+    SUSPENDED = "suspended"
+
+
+@dataclass(frozen=True)
+class Inputs:
+    request_high: bool              # driver's high-beam request (stalk position)
+    override: bool = False          # deliberate override gesture (NOT flash-to-pass); edge-detected here
+    ambient_lux: float = 0.0
+    gps_valid: bool = True
+    module_ok: bool = True
+
+
+@dataclass(frozen=True)
+class Decision:
+    output_high: bool
+    state: State
+    reason: str
+    suspended_remaining: float = 0.0
+
+
+class BeamController:
+    def __init__(self, params: Optional[Params] = None, own_id: Optional[str] = None):
+        self.p = params or Params()
+        self.own_id = own_id
+        self.tracks = TrackManager()
+        self.state = State.GATED_OFF
+        self.stats: Counter = Counter()      # rejected-packet counters, by reason
+        self._suspended_until: Optional[float] = None
+        self._prev_override = False
+        self._speed_gated = False
+        self._light_gated = False
+
+    # ------------------------------------------------------------------ input
+    def on_packet(self, pkt: Packet, own: OwnState, now: float) -> None:
+        if pkt.vehicle_id == self.own_id:
+            return
+        reason = self._reject_reason(pkt, now)
+        if reason:
+            self.stats[reason] += 1
+            return
+        rel = compute_relative(own, pkt, now)
+        t = self.tracks.update(pkt, now)
+        if trigger_condition(rel, self.p):
+            t.confirm_count += 1
+        else:
+            t.confirm_count = 0
+        if t.engaged:
+            self._update_release(t, rel, now)
+
+    def _reject_reason(self, pkt: Packet, now: float) -> str:
+        """Age, order and plausibility checks (spec 8.1 / 11). '' = accept."""
+        p = self.p
+        if now - pkt.timestamp > p.max_packet_age:
+            return "too_old"
+        if pkt.timestamp - now > p.max_clock_skew:
+            return "from_future"
+        if pkt.speed > p.v_max_plausible:
+            return "implausible_speed"
+        t = self.tracks.get(pkt.vehicle_id)
+        if t is None:
+            return ""
+        prev = t.packet
+        if pkt.timestamp <= prev.timestamp:
+            return "out_of_order"          # replay, duplicate or reordering
+        dt = pkt.timestamp - prev.timestamp
+        x, y = latlon_to_local(prev.lat, prev.lon, pkt.lat, pkt.lon)
+        if math.hypot(x, y) > p.v_max_plausible * dt + p.jump_slack:
+            t.reject_streak += 1
+            if t.reject_streak < p.max_consecutive_rejects:
+                return "implausible_jump"
+            # Persistent: assume the vehicle really is there (avoid lock-out).
+        t.reject_streak = 0
+        return ""
+
+    # ------------------------------------------------------------------- step
+    def step(self, now: float, own: OwnState, inp: Inputs) -> Decision:
+        p = self.p
+        self.tracks.prune(now, p.packet_timeout + p.max_extrapolate + 1.0)
+        override_edge = inp.override and not self._prev_override
+        self._prev_override = inp.override
+
+        hard = self._hard_gate_reason(inp)
+        if hard:                         # fail-safe: pass-through, keep memory
+            self.state = State.GATED_OFF
+            return Decision(inp.request_high, self.state, hard)
+
+        soft = self._soft_gate_reason(own, inp)
+        if soft and not self.tracks.engaged():
+            self.state = State.GATED_OFF
+            return Decision(inp.request_high, self.state, soft)
+        # (an engaged encounter is finished even if a soft gate has closed)
+
+        if override_edge:
+            self._reset_engagement()
+            self._suspended_until = now + p.suspension_s
+
+        if self._suspended_until is not None and now < self._suspended_until:
+            self.state = State.SUSPENDED
+            return Decision(inp.request_high, self.state, "driver override",
+                            self._suspended_until - now)
+
+        # Not gated, not suspended.
+        if self.state in (State.GATED_OFF, State.SUSPENDED):
+            self.state = State.HIGH_ALLOWED
+            self._suspended_until = None
+
+        for t in self.tracks.all():
+            if not t.engaged and self._is_triggering(t, own, now):
+                t.engaged = True
+                self._update_release(t, compute_relative(own, t.packet, now), now)
+
+        engaged = self.tracks.engaged()
+        reason = "clear"
+        if engaged:
+            self.state = State.DIPPED
+            reason = "oncoming vehicle"
+            if all(self._track_clear(t, own, now) for t in engaged):
+                for t in engaged:
+                    t.reset_engagement()
+                self.state = State.HIGH_ALLOWED
+                reason = "released"
+        else:
+            self.state = State.HIGH_ALLOWED
+
+        return Decision(inp.request_high and self.state != State.DIPPED, self.state, reason)
+
+    # ---------------------------------------------------------------- helpers
+    @staticmethod
+    def _hard_gate_reason(inp: Inputs) -> str:
+        if not inp.module_ok:
+            return "module fault: pass-through"
+        if not inp.gps_valid:
+            return "gps invalid: pass-through"
+        return ""
+
+    def _soft_gate_reason(self, own: OwnState, inp: Inputs) -> str:
+        """Daylight and low own speed, each with hysteresis so noise near a
+        threshold does not flicker the system."""
+        p = self.p
+        hi, lo = p.dark_lux * (1 + p.light_hyst), p.dark_lux * (1 - p.light_hyst)
+        if self._light_gated:
+            if inp.ambient_lux < lo:
+                self._light_gated = False
+        elif inp.ambient_lux > hi:
+            self._light_gated = True
+
+        if self._speed_gated:
+            if own.speed >= p.v_min + p.v_hyst:
+                self._speed_gated = False
+        elif own.speed < p.v_min:
+            self._speed_gated = True
+
+        if self._light_gated:
+            return "daylight"
+        if self._speed_gated:
+            return "low own speed"
+        return ""
+
+    def _reset_engagement(self) -> None:
+        for t in self.tracks.engaged():
+            t.reset_engagement()
+
+    def _is_triggering(self, t: Track, own: OwnState, now: float) -> bool:
+        if now - t.rx_time > self.p.packet_timeout:
+            return False
+        if t.confirm_count < self.p.n_confirm:
+            return False
+        return trigger_condition(compute_relative(own, t.packet, now), self.p)
+
+    def _update_release(self, t: Track, rel, now: float) -> None:
+        """Maintain the FALLBACK estimate release_time = crossing + allowance,
+        recomputed every packet until the vehicle is seen to pass; then frozen
+        (the crossing is a fixed point in time). Also records the pass."""
+        p = self.p
+        if t.passed:
+            return
+        if rel.closing_speed >= -p.opening_eps:        # approaching or ambiguous
+            if rel.closing_speed > 0:
+                t.v_rel_last = rel.rel_speed           # steady through the pass, unlike range rate
+            t_est = rel.t_cpa if rel.t_cpa is not None else rel.t_cross
+            if t_est is None:
+                t.release_time = float("inf")
+            else:
+                t.release_time = now + max(t_est, 0.0) + allowance(t.v_rel_last, p)
+        elif rel.longitudinal < 0.0:                   # opening and behind us: passed
+            t.passed = True
+            t_cross = rel.t_cross if rel.t_cross is not None else 0.0
+            t.crossed_at = now + t_cross
+            t.release_time = t.crossed_at + allowance(t.v_rel_last, p)
+        else:                                          # opening but still ahead: diverging
+            t.release_time = float("inf")              # backstop/relevance valve decide
+
+    def _track_clear(self, t: Track, own: OwnState, now: float) -> bool:
+        p = self.p
+        age = now - t.rx_time
+        if age <= p.packet_timeout:                    # track alive: MEASURED evidence
+            rel = compute_relative(own, t.packet, now)
+            if t.passed:
+                # Primary release: seen to pass, at least allowance_floor since
+                # closest approach (GPS error at the crossing), and MEASURED
+                # separation >= gap_needed (rear glare onto the passed vehicle).
+                # The crossing-time estimate is deliberately not used here.
+                return (now - t.crossed_at >= p.allowance_floor
+                        and rel.range >= p.gap_needed)
+            # Not yet passed: no timer can release it.
+            # (1) Relevance valve: a track that stops being oncoming without ever
+            #     passing (U-turn, turn-off, lock-step on a parallel road) must not
+            #     hold the veto forever.
+            if is_oncoming(rel, p):
+                t.irrelevant_since = None
+            else:
+                if t.irrelevant_since is None:
+                    t.irrelevant_since = now
+                if now - t.irrelevant_since >= p.irrelevant_hold:
+                    return True
+            # (2) Backstop: diverged without crossing and already far away.
+            d_back = max(p.d_restore, dip_range(t.v_rel_last, p))
+            if rel.closing_speed < -p.opening_eps and rel.range > d_back:
+                if t.apart_since is None:
+                    t.apart_since = now
+                return now - t.apart_since >= p.hold_time
+            t.apart_since = None
+            return False
+        # Track lost (silent): FALLBACK. Stay dipped, dead-reckon, and release by
+        # the crossing-time estimate + allowance, capped at max_extrapolate.
+        if age > p.max_extrapolate:
+            return True
+        return now >= t.release_time

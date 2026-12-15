@@ -1,0 +1,354 @@
+# V2V Adaptive Headlight Dipper — Design Specification
+
+Version 0.1 · 15 Dec 2026 · Author: Deb M
+Entry: Road Safety Hackathon 2027 (CoERS, IIT Madras), Theme 1 — Safer Speeds on Rural Roads and Highways (night visibility). Submission closes 20 Dec 2026.
+
+All numeric values marked **[P]** are placeholders to be tuned in simulation, not validated figures. Items marked **[VERIFY]** are claims from memory that must be checked against a source before they appear in the submission.
+
+---
+
+## 1. Purpose and scope
+
+Prevent headlight glare between oncoming vehicles on night roads. Each vehicle broadcasts its state; each vehicle independently decides to suppress its own high beam when an oncoming vehicle is close, and to release it after the vehicles have passed.
+
+**In scope (proof of concept)**
+- Python simulation: SUMO for traffic (via TraCI), our own code for packets, map logic, trigger and beam state machine.
+- OEM-fitted model: new vehicles with CAN access to speed, yaw rate, beam state, ambient light.
+- OSM-based road context (road geometry, oncoming vs parallel, curvature); DEM-based terrain.
+- Realism: GPS noise, wheel-speed error, packet loss, latency, radio range, map error.
+
+**Out of scope for the PoC (roadmap)**
+- Retrofit kit for older vehicles (needs a relay/changeover driver; H4 single-bulb vehicles need a high/low changeover, not just a cut-off; lamp current about 5 A per side).
+- Camera or sensor fallback for unequipped vehicles.
+- Two-wheelers, cyclists, pedestrians, tractors.
+- Hardware bench test (optional ESP32 extra if time allows; not required).
+- Signed messages and certificate infrastructure (designed for, not built).
+
+**Adoption pathway (pitch framing):** pilot fleets (trucks, buses) → OEM option → standard (lighting-installation standards, ARAI/BIS) → mandate, with a retrofit phase for the existing fleet. ABS is the analogy. **[VERIFY]** the ABS mandate dates, AIS-140 (vehicle location devices on public service vehicles) and the UN lighting regulations (R48 and adaptive-beam ones) before citing.
+
+**Key weakness to state openly:** unlike ABS, benefit is not self-contained. An equipped vehicle only prevents glare when the oncoming vehicle is also equipped. The simulation therefore includes a penetration-rate sweep (§12).
+
+## 2. Decisions log
+
+| # | Decision | Source |
+|---|----------|--------|
+| D1 | OEM-first deployment; retrofit is a roadmap phase | Deb |
+| D2 | Veto-only: system can only suppress high beam, never turn it on. Output = driver requests high AND NOT veto | Recommended, consistent with override rule |
+| D3 | Speed from vehicle (wheel speed / CAN), not dashboard value; GPS Doppler as fallback | Deb |
+| D4 | Heading from GPS course fused with yaw rate and map-matched road heading | Recommended |
+| D5 | OSM for road, turn and terrain context; DEM for elevation (OSM has no real terrain) | Deb |
+| D6 | Driver always wins. After an override the system is suspended for 60 s [P: swept 0/10/30/60 s] | Deb |
+| D7 | Release rule: while packets arrive, release on MEASURED evidence (vehicle seen to pass, then measured separation ≥ `gap_needed`, floor 1 s after crossing). The estimated crossing time + allowance is a FALLBACK used only when packets are lost | Deb (revised) |
+| D8 | Allowance is speed-scaled with a 1 s floor | Deb |
+
+## 3. System architecture
+
+Each vehicle runs the same module, symmetric.
+
+```
+Sensors ─► Own-state estimator ─► Packet builder ─► Radio TX
+Radio RX ─► Track manager ─► Map matcher ─► Trigger ─► Beam state machine ─► Beam output
+                                              ▲                 ▲
+                                    OSM tile + DEM        Driver request, override, ambient light
+```
+
+The core logic (estimator, tracker, trigger, state machine) must not depend on SUMO so it can be unit-tested directly. SUMO supplies ground truth; a sensor-model layer turns it into noisy module inputs.
+
+## 4. Inputs
+
+| Input | Source (OEM vehicle) | Used for |
+|-------|----------------------|----------|
+| Position, GPS course, GPS speed, GPS time | GNSS receiver | Packet, relative geometry, timestamps |
+| Vehicle speed | Wheel speed via CAN (raw, not dashboard; dashboards over-read by design) | Own speed gate, dead reckoning, closing speed |
+| Yaw rate | CAN or IMU | Heading estimate in curves, dead reckoning |
+| Actual beam state | CAN / lamp sense | Packet field, glare metric |
+| Driver high-beam request | Stalk switch | Veto logic, override detection |
+| Ambient light | Light sensor | Darkness gate |
+| Map | Offline OSM tile + DEM | Road context |
+
+If wheel speed is unavailable, fall back to GPS Doppler speed and set the speed-source flag in the packet. Distance accuracy is limited by GPS position, not speed; better speed mainly improves time-to-crossing and inter-packet prediction.
+
+## 5. Packet format
+
+Modelled on the SAE J2735 Basic Safety Message / ETSI CAM style. **[VERIFY]** choice of radio (ITS-G5 vs C-V2X PC5) and the spectrum status in India before claiming anything.
+
+Broadcast at 5–10 Hz [P], no pairing, no connection.
+
+| Field | Notes |
+|-------|-------|
+| Rotating vehicle ID | Pseudonym; rotation interval [P] |
+| Timestamp | GPS time |
+| Latitude, longitude | |
+| Elevation | Optional |
+| Speed | Vehicle speed; speed-source flag (wheel/GPS) |
+| Heading | Fused estimate |
+| Yaw rate | |
+| Beam state | Sensed actual state (not intended) |
+| Vehicle class / height | For glare model (trucks sit higher) |
+| Signature | Future work; field reserved |
+
+## 6. Own-state estimation
+
+- Fuse GPS position/course with wheel speed and yaw rate (simple filter, e.g. EKF or complementary filter).
+- Dead-reckon between GPS fixes.
+- At low speed GPS course is unreliable: below `v_heading_min` [P] trust yaw-rate and map heading instead.
+
+## 7. Map layer (OSM + DEM)
+
+- Offline map tile around the vehicle; SUMO imports the same OSM extract (`netconvert --osm-files`) so simulation and module share a road model.
+- **Map matching:** snap own fix to a way and direction, with a confidence value.
+- **What the map provides:**
+  - **Oncoming vs parallel:** same way, opposite direction = oncoming; different way = not (parallel road, divided carriageway).
+  - **Path distance:** distance along the road, not Euclidean. Straight-line distance understates separation on curves.
+  - **Curvature:** whether the beam can actually point at the other driver around a bend.
+  - **Terrain (DEM, e.g. SRTM ~30 m, few metres vertical error):** crest and dip detection; coarse only. State this limitation.
+- **Median / no median:** glare crosses a median, and many rural roads have none. Treat lateral offset as a tunable parameter, not an automatic exclusion.
+- **Fallback:** if map matching confidence is below `map_conf_min` [P] or no way is found, use the geometric trigger (relative position in the own-vehicle frame).
+- **Licence:** OSM data is ODbL; attribute in README.
+- **Known risks:** missing/mistagged/offset ways on rural Indian roads; matching errors at junctions and closely spaced parallel roads. The simulation must inject these (§11).
+
+## 8. Tracking and trigger
+
+### 8.1 Track manager
+- One track per received pseudonym, updated per packet; stale tracks expire after `packet_timeout` [P].
+- Extrapolate each track between packets using its speed, heading and yaw rate.
+- Handle clock offsets via packet timestamps.
+- **Validate every packet before it touches a track** (all thresholds [P]): reject if older than `max_packet_age` (2 s), stamped more than `max_clock_skew` (0.5 s) in the future, speed above `v_max_plausible` (70 m/s), timestamp not newer than the track's latest (replay, duplicate, reordering), or position jump larger than `v_max_plausible × dt + jump_slack`. After `max_consecutive_rejects` jump rejections the packet is accepted anyway to avoid lock-out. Rejections are counted per reason. This is a first line of defence, not signed-message security (future work).
+
+### 8.2 Relative geometry
+Work in the own-vehicle frame. With relative position **r** and relative velocity **v**:
+
+- Closing speed `v_close = −(r · v) / |r|`
+- Time to closest approach (crossing) `t_cross = −(r · v) / |v|²`
+- Path-distance variant when map-matched: `t_cross = path_distance / v_close`
+
+### 8.3 Oncoming test (all must pass)
+The geometric fallback uses the **predicted closest approach**: both vehicles are stepped forward along constant-speed, constant-yaw-rate arcs (step 0.25 s, horizon `2 × range / closing speed`, between 3 and 20 s). Using this instead of the instantaneous lateral offset and heading difference lets two vehicles on a bend be recognised. Measured with a simulated circular road, dips now come about 5 s before crossing at radii from 150 m to 5000 m; the earlier instantaneous test dipped only 1.8 s ahead at R = 150 m.
+1. Predicted heading difference at the closest approach within 180° ± `θ_onc` [P].
+2. Same way, opposite direction (map), or predicted miss distance ≤ `lat_max` [P] (fallback). A road 60 m away is still ignored.
+3. Target is ahead (not behind, not same direction).
+4. `v_close > v_close_min` [P] (approaching, not parallel/stationary).
+5. Terrain: no crest blocking is informational only; V2V works beyond line of sight, so dip may occur earlier than line of sight. Report the effect, do not suppress.
+
+### 8.4 Gates (system inactive, `GATED_OFF`)
+- **Soft gates**, each with hysteresis so noise near a threshold does not flicker the system:
+  - Ambient light: gate closes above `dark_lux × (1 + light_hyst)`, reopens below `dark_lux × (1 − light_hyst)` [P].
+  - Own speed: gate closes below `v_min`, reopens at `v_min + v_hyst` [P].
+- **Hard gates (fail-safe):** GPS invalid or module fault: the module passes the driver's control straight through.
+- **Encounter latch:** soft gates never lift the veto while an encounter is engaged. A speed drop or a lit patch of road must not put high beam onto an oncoming driver. (Found in testing: without the latch, slowing below 40 km/h mid-encounter passed high beam straight through, and noisy lux gave 165 state changes in one encounter.)
+- Hard gates keep the engagement memory, so a short glitch costs one step of pass-through but no re-confirmation delay.
+- **Open decision:** the low-speed gate passes the driver's control through when no encounter is engaged. The original overview said "keeps low beam at low speed", which would be a veto. Needs the owner's decision.
+
+### 8.5 Dip trigger
+Dip when a confirmed oncoming track satisfies:
+
+`t_cross ≤ T_dip` [P ≈ 5 s] **or** `range ≤ D_dip` where `D_dip = max(D_min [P ≈ 100 m], v_close × T_dip)`, capped by radio range
+
+Confirmation: `N_confirm` [P = 2] consecutive packets, to reduce GPS-jitter false triggers (trade-off: adds latency; to be quantified).
+
+## 9. Beam state machine
+
+States: `GATED_OFF`, `HIGH_ALLOWED`, `DIPPED`, `SUSPENDED`.
+
+```
+GATED_OFF ◄──────────── gate conditions met (light, speed, fault)
+    │ gates clear
+    ▼
+HIGH_ALLOWED ── trigger fires & driver requests high ──► DIPPED
+    ▲                                                      │
+    └────────── release conditions (§10) ──────────────────┘
+
+DIPPED ── driver override ──► SUSPENDED (60 s) ── timer ends ──► HIGH_ALLOWED
+HIGH_ALLOWED ── driver override ──► SUSPENDED   (override only makes sense while vetoing)
+```
+
+Output = `driver_request_high AND state != DIPPED` (D2). If the driver has selected low, the module does nothing.
+
+### 9.1 Override and suspension (D6)
+- **Override** = deliberate driver action to get high beam while the system is holding it dipped (e.g. cycling the high-beam switch or a dedicated button). **Open HMI detail:** exact gesture to be fixed; veto-only means the switch is already in the high position during a veto.
+- **Flash-to-pass** (momentary high while on low) is *not* an override and does not start the timer.
+- Driver always wins; override is logged as a glare risk.
+- During `SUSPENDED`: no veto, but the module **keeps broadcasting** with the true beam state, so the other vehicle's module can still dip.
+- Timer restarts on any new override. An override is the **rising edge** of the gesture; holding it down counts once (a 5 s hold gives 60 s of suspension, not 65 s).
+- On expiry mid-encounter: if an oncoming track is inside `D_dip`, go to `DIPPED` immediately. [Alternative to evaluate: wait until the encounter ends.]
+- An indicator shows "system suspended" and the remaining time.
+- Suspension length is a parameter; simulation sweeps 0, 10, 30, 60 s and reports override-caused glare separately. 60 s at 100 km/h is about 1.7 km: any oncoming vehicle in that window gets full glare.
+
+## 10. Release rule (D7, D8)
+
+There are two release paths, chosen per track by whether packets are still arriving.
+
+### 10.1 Primary: measured evidence (packets arriving)
+A track is clear only when **all** hold:
+1. **Passed:** the vehicle has been seen to pass: range opening and the vehicle now behind us.
+2. **Floor:** at least `allowance_floor` (1.0 s) has elapsed since the estimated closest approach (covers GPS error at the crossing).
+3. **Separation:** the **measured** range has reached `gap_needed` [P ≈ 50 m], so our high beam no longer lights the passed vehicle's mirrors at close range.
+
+No timer can release an unpassed track while its packets arrive. If the oncoming vehicle brakes or stops before crossing, it is never "passed" and we stay dipped. Early release is the harmful error (glare); late release only costs visibility.
+
+### 10.2 Fallback: crossing-time estimate (packets lost)
+On every packet each track also keeps an estimate:
+
+`release_time = now + t_cross + allowance`, with `allowance = max(1.0 s, gap_needed / v_rel)`
+
+This is used **only** when the track goes silent (no packet for `packet_timeout`). The module stays dipped, dead-reckons, and releases at `release_time`, with extrapolation capped at `max_extrapolate` [P]. Once the vehicle has been seen to pass, the estimate is frozen (the crossing is a fixed point in time).
+
+`v_rel` is the magnitude of the relative velocity, not the range rate. The range rate falls to zero at closest approach when there is any lateral offset, which would wrongly inflate the allowance (found in testing). `v_rel` is floored at `v_close_min`.
+
+### 10.3 Relevance valve and backstop (unpassed tracks)
+A track that stops being oncoming **without ever passing** must not hold the veto forever (U-turn, turn-off, lock-step on a parallel road). While its packets arrive, an engaged unpassed track is dropped when it has continuously failed the oncoming test for `irrelevant_hold` [P ≈ 3 s]. A vehicle we are genuinely closing on, including a stopped one ahead, keeps passing the test and keeps the veto.
+Backstop: a track diverging without crossing, with range above `max(D_restore, D_dip)` and opening, is released after `hold_time`. `D_restore` is floored at the dynamic dip range so the hysteresis holds at high closing speeds.
+
+### 10.4 Common rules
+- Release needs **every** engaged track to be clear (new tracks extend the hold).
+- The driver must not have overridden.
+- In a normal constant-speed pass the two paths give about the same release time. They differ when speeds change after the pass: measured separation adapts, the estimate cannot.
+
+**Backstop:** if the track diverges (turns off, leaves the road) without crossing, release when range > `D_restore` [P] and opening, for `hold_time` [P 1–2 s].
+
+## 11. Fail-safes
+
+| Condition | Behaviour |
+|-----------|-----------|
+| Module fault, power loss, GPS invalid | Pass-through: driver controls the beam as in a car without the system. Never forces high beam on |
+| Tracked vehicle goes silent while inside `D_dip` | Stay dipped; release by dead-reckoned timer, capped |
+| Tracked vehicle stops being oncoming without passing | Veto dropped after `irrelevant_hold` (10.3) |
+| Soft gate closes mid-encounter | Encounter latch: veto stays until the encounter ends (8.4) |
+| No vehicles nearby, no packets | Normal. Silence is not a fault when no track exists |
+| Map matching fails | Geometric trigger fallback |
+| Driver override | Always honoured |
+| Spoofed, replayed, stale or implausible packet | Rejected by the validation in 8.1 (age, order, speed, position jump); counted per reason. Rate-limiting dips and signed messages are future work |
+
+## 12. Simulation design
+
+**Stack:** SUMO + TraCI (pip: `eclipse-sumo`, `traci`), Python, one repository, runnable by judges.
+
+**Sensor and channel models (all parameterised and seeded):**
+- **GPS:** position noise a few metres; course error larger at low speed.
+- **Vehicle speed:** wheel-speed scale error 1–3 %; compare with GPS Doppler noise.
+- **Yaw rate:** noise and bias.
+- **Channel:** update rate 1–10 Hz, packet loss, latency, limited radio range, congestion under load.
+- **Map error:** position offset, missing ways, wrong tags, wrong direction. Without this the simulation flatters the design because the module's map equals the simulator's truth.
+- **Actuation:** relay/lamp delay.
+- **Driver model:** requests high beam in the dark when no vehicle is near; baseline (no system) dip behaviour as a distribution, taken from a cited source, not assumed **[open item]**; override behaviour.
+
+**Penetration sweep:** 10 %, 30 %, 60 %, 100 % of vehicles equipped; plot glare reduction against penetration. Unequipped vehicles are invisible to the system.
+
+**Statistics:** Monte Carlo with multiple seeds; report means and confidence intervals; sensitivity to key parameters.
+
+## 13. Metrics
+
+| Metric | Meaning |
+|--------|---------|
+| Glare exposure | Time (and integrated illuminance) an oncoming driver's eye receives above threshold from another vehicle's high beam |
+| Glare proxy model | Illuminance at the eye `E = I(θ) / d²`, intensity falling with angle off the beam axis; threshold and intensity pattern to be taken from a cited source **[open item]**. Vehicle height matters (trucks) |
+| Correct-dip rate | Share of encounters where both vehicles dipped in time |
+| False-dip time | Time on low beam when no real oncoming vehicle justified it (hill, parallel road, median). Cost of a false dip is lost visibility |
+| Flicker count | Beam changes per encounter |
+| Dip distance achieved | Distance at which each vehicle dipped |
+| Crossing-time error | Predicted vs true crossing time (simulator knows the truth) |
+| Early-release count | Releases while the other vehicle was still approaching |
+| Rear-glare time | Glare after the pass, due to short allowance |
+| Visibility lost to late release | Time on low beam after the other vehicle had safely passed |
+| Override-caused glare | Glare during `SUSPENDED`, reported separately |
+| Fail-safe response | Time to low beam after packets stop |
+| Actuation latency | Decision to beam change |
+
+## 14. Scenario matrix
+
+Each scenario is run with and without the system, and across GPS-noise, packet-loss and map-error settings.
+
+1. Straight road, two vehicles
+2. Curve
+3. Parallel road
+4. Divided road with median; and road with no median
+5. Same direction ahead (must not dip)
+6. Overtake
+7. Dense traffic and platoons (multiple tracks, target selection, channel load)
+8. Signal dropout
+9. Other vehicle brakes or stops before crossing
+10. Other vehicle turns off at a junction
+11. Vehicle swerves or accelerates as it passes
+12. Hill crest
+13. Spoofed packet
+14. Driver override, with suspension sweep 0/10/30/60 s
+15. Penetration sweep
+16. Map error: missing way, offset, wrong direction
+
+## 15. Parameters (all [P] until tuned)
+
+| Parameter | Starting value |
+|-----------|----------------|
+| `T_dip` | ~5 s |
+| `D_min` | ~100 m |
+| `D_restore` | ~150–200 m, larger than dip distance |
+| `N_confirm` | 2 packets |
+| `θ_onc` | 30° (applied to the predicted heading difference) |
+| `lat_max` | 20 m (applied to the predicted miss distance) |
+| `v_close_min` | to set |
+| `v_min` (own speed gate) | to set |
+| `dark_threshold` | to set |
+| `gap_needed` | ~50 m |
+| Allowance floor | 1.0 s (decided) |
+| `hold_time` | 1–2 s |
+| `packet_timeout` | to set |
+| `max_extrapolate` | to set |
+| `map_conf_min` | to set |
+| Suspension | 60 s (swept) |
+| `v_hyst`, `light_hyst` | 2 m/s, 20 % |
+| `irrelevant_hold` | 3 s |
+| `max_packet_age`, `max_clock_skew` | 2 s, 0.5 s |
+| `v_max_plausible`, `jump_slack`, `max_consecutive_rejects` | 70 m/s, 30 m, 3 |
+| Update rate | 5–10 Hz |
+
+Note: at 1 Hz, two vehicles closing at a combined 120 km/h move about 33 m between updates, hence 5–10 Hz plus prediction.
+
+## 16. Repository layout
+
+```
+v2v-dipper/
+  v2v/        packet.py, geometry.py, mapmatch.py, tracker.py, trigger.py, beam_fsm.py, channel.py, sensors.py
+  sim/        networks (OSM-derived), routes per scenario, runner.py (TraCI loop)
+  analysis/   metrics.py, glare.py, plots.py
+  tests/      FSM, geometry, CPA, release rule (no SUMO required)
+  README.md   problem, how it works, setup and run, components and cost, results including failures, demo and pitch links, team roles
+```
+
+## 17. Build order and schedule
+
+Today is 15 Dec; submission closes 20 Dec.
+
+| Dates | Work |
+|-------|------|
+| 15–16 Dec | Register on Unstop; idea submission; packet, geometry, CPA, beam state machine with unit tests |
+| 17–18 Dec | SUMO scenarios (OSM import), sensor/channel/map-error models, metrics runs |
+| 19 Dec | Demo video (≤ 2 min, runs from the repository), README, deck (≤ 10 slides) |
+| 20 Dec | Submit early in the day |
+
+If time is short, cut in this order: hardware bench test, DEM terrain detail, spoofing scenario. Keep: core logic, penetration sweep, override sweep, failure reporting.
+
+## 18. Limitations to report honestly
+
+- Both vehicles need the module; benefit grows with penetration. No benefit for unequipped vehicles, two-wheelers, cyclists, pedestrians, tractors.
+- GPS position error of a few metres: enough for ≥ 100 m dip distances, not lane-level decisions.
+- OSM quality varies on rural Indian roads; DEM is coarse.
+- Simulation is not the road: real GPS, radio and optics behaviour needs hardware testing.
+- Glare metric is a modelled proxy.
+- The curve prediction assumes constant speed and yaw rate; a road that changes curvature inside the prediction horizon, or noisy yaw-rate data, will degrade it. Tested only on circular arcs with perfect yaw rate.
+- Noise robustness has been tested only on a straight road with independent Gaussian noise; real GPS error is correlated and biased.
+- - A false dip costs visibility; a 60 s suspension leaves the system off exactly when a second vehicle may arrive.
+- Security: unsigned packets can be spoofed (forced dips) and fixed IDs allow tracking; rotating IDs and signed messages are future work.
+- Fog, rain, dust and street lighting change whether high beam is useful; the ambient-light gate alone does not cover them.
+- Functional safety: a lighting function should have a hazard analysis (hazard: false dip or failure to restore; mitigations: driver override, pass-through fail-safe). A one-paragraph treatment goes in the pitch.
+
+## 19. Open items
+
+- [ ] Cited source for India night-crash and glare figures (Problem section)
+- [ ] Cited source for baseline driver dip behaviour and glare thresholds / beam intensity pattern
+- [ ] Per-part cost for the README
+- [ ] Verify: ABS mandate dates, AIS-140, UN lighting regulations, radio standard and spectrum in India
+- [ ] Fix the override gesture (HMI)
+- [ ] Decide: on suspension expiry mid-encounter, dip immediately or wait for the encounter to end
+- [ ] Tune all [P] parameters in simulation
+- [ ] Confirm solo or team, for README roles
+- [ ] Confirm SUMO installation (`sumo --version`)
