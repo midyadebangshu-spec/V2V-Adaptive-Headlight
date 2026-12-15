@@ -13,7 +13,7 @@ from dataclasses import dataclass
 class Params:
     # --- Dip trigger (spec 8.5) ---
     t_dip: float = 5.0            # [P] dip when time-to-crossing <= this
-    d_min: float = 100.0          # [P] minimum dip range
+    d_min: float = 150.0          # [P] minimum dip range (was 100 m; raised so slow closing and 120 m standoffs dip)
     radio_range: float = 500.0    # [P] cap on dip range (limited radio range)
     n_confirm: int = 2            # [P] consecutive packets needed to confirm a trigger
 
@@ -50,7 +50,9 @@ class Params:
     max_consecutive_rejects: int = 3  # [P] accept after this many jump rejects (avoid lock-out)
 
     # --- Driver override (spec 9.1) ---
-    suspension_s: float = 60.0    # decided (D6); swept 0/10/30/60 s in simulation
+    suspension_s: float = 60.0    # D6: the CAP on a suspension (the whole suspension when suspension_adaptive is False)
+    suspension_adaptive: bool = True   # end the suspension when the encounter that was overridden is over
+    suspension_floor_s: float = 5.0    # [P] minimum suspension in adaptive mode (anti-flicker)
 
     def __post_init__(self):
         if self.d_restore <= self.d_min:

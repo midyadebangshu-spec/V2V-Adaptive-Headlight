@@ -37,7 +37,7 @@ Prevent headlight glare between oncoming vehicles on night roads. Each vehicle b
 | D3 | Speed from vehicle (wheel speed / CAN), not dashboard value; GPS Doppler as fallback | Deb |
 | D4 | Heading from GPS course fused with yaw rate and map-matched road heading | Recommended |
 | D5 | OSM for road, turn and terrain context; DEM for elevation (OSM has no real terrain) | Deb |
-| D6 | Driver always wins. After an override the system is suspended for 60 s [P: swept 0/10/30/60 s] | Deb |
+| D6 | Driver always wins. After an override the system is suspended. **Revised 16 Dec (approved by Deb): the suspension is calculated from the overridden encounter, not a fixed 60 s** (floor 5 s [P], cap 60 s); see 9.1. Fixed 60 s kept as a selectable mode and swept for comparison | Deb |
 | D7 | Release rule: while packets arrive, release on MEASURED evidence (vehicle seen to pass, then measured separation ≥ `gap_needed`, floor 1 s after crossing). The estimated crossing time + allowance is a FALLBACK used only when packets are lost | Deb (revised) |
 | D8 | Allowance is speed-scaled with a 1 s floor | Deb |
 
@@ -133,16 +133,16 @@ The geometric fallback uses the **predicted closest approach**: both vehicles ar
 ### 8.4 Gates (system inactive, `GATED_OFF`)
 - **Soft gates**, each with hysteresis so noise near a threshold does not flicker the system:
   - Ambient light: gate closes above `dark_lux × (1 + light_hyst)`, reopens below `dark_lux × (1 − light_hyst)` [P].
-  - Own speed: gate closes below `v_min`, reopens at `v_min + v_hyst` [P].
+  - Own speed: gate closes below `v_min`, reopens at `v_min + v_hyst` [P]. **Exception (16 Dec): the speed gate is lifted while an oncoming or facing vehicle is within `d_min`.** A stopped or crawling car with a vehicle facing it at 150 m is blinded and blinds, so the veto is justified; the gate still applies when nothing faces us (towns, queues). The daylight gate has no exception.
 - **Hard gates (fail-safe):** GPS invalid or module fault: the module passes the driver's control straight through.
 - **Encounter latch:** soft gates never lift the veto while an encounter is engaged. A speed drop or a lit patch of road must not put high beam onto an oncoming driver. (Found in testing: without the latch, slowing below 40 km/h mid-encounter passed high beam straight through, and noisy lux gave 165 state changes in one encounter.)
 - Hard gates keep the engagement memory, so a short glitch costs one step of pass-through but no re-confirmation delay.
-- **Open decision:** the low-speed gate passes the driver's control through when no encounter is engaged. The original overview said "keeps low beam at low speed", which would be a veto. Needs the owner's decision.
+- **Decided (16 Dec):** with no facing vehicle within `d_min`, the low-speed gate passes the driver's control through (the original overview's "keeps low beam at low speed" would be a veto and was not adopted). Caveat for hardware: GPS course is unreliable at a standstill, so a real module must hold the last heading or use a compass; the simulation does not model this.
 
 ### 8.5 Dip trigger
 Dip when a confirmed oncoming track satisfies:
 
-`t_cross ≤ T_dip` [P ≈ 5 s] **or** `range ≤ D_dip` where `D_dip = max(D_min [P ≈ 100 m], v_close × T_dip)`, capped by radio range
+`t_cross ≤ T_dip` [P ≈ 5 s] **or** `range ≤ D_dip` where `D_dip = max(D_min [P = 150 m, raised from 100 m on 16 Dec], v_close × T_dip)`, capped by radio range. A **standoff** (closing speed about zero, facing, in our lane corridor, inside `D_min`) also counts as oncoming (`is_facing_slow`): it still blinds us. Head-on encounters at highway speed are unaffected (they dip at about 200 m by the time rule)
 
 Confirmation: `N_confirm` [P = 2] consecutive packets, to reduce GPS-jitter false triggers (trade-off: adds latency; to be quantified).
 
@@ -172,7 +172,8 @@ Output = `driver_request_high AND state != DIPPED` (D2). If the driver has selec
 - Timer restarts on any new override. An override is the **rising edge** of the gesture; holding it down counts once (a 5 s hold gives 60 s of suspension, not 65 s).
 - On expiry mid-encounter: if an oncoming track is inside `D_dip`, go to `DIPPED` immediately. [Alternative to evaluate: wait until the encounter ends.]
 - An indicator shows "system suspended" and the remaining time.
-- Suspension length is a parameter; simulation sweeps 0, 10, 30, 60 s and reports override-caused glare separately. 60 s at 100 km/h is about 1.7 km: any oncoming vehicle in that window gets full glare.
+- **Adaptive suspension (default, 16 Dec).** The driver overrides one encounter, so the suspension is tied to it. At the override the module records the vehicles ahead. The system stays suspended until each of them has passed, is no longer approaching in our corridor for `irrelevant_hold`, or has been silent longer than `max_extrapolate`. It is held at least `suspension_floor_s` [P = 5 s] against flicker and at most `suspension_s` (60 s). **A vehicle that was not tracked at override time re-engages the system at once** (event `suspension_end: new_vehicle`). Limitations: a vehicle whose pseudonym rotates during the suspension looks new (rotation is every 300 s, so rare); on a bend a recorded vehicle can fail the corridor test and the system may re-dip for a car the driver deliberately overrode (annoyance, not a glare hazard).
+- Fixed-clock mode (`suspension_adaptive = False`, suspension = `suspension_s`) is kept for the sweep comparison. 60 s at 100 km/h is about 1.7 km: any oncoming vehicle in that window gets full glare.
 
 ## 10. Release rule (D7, D8)
 
@@ -265,34 +266,35 @@ Backstop: a track diverging without crossing, with range above `max(D_restore, D
 
 **Performance.** One traffic run takes about 5 to 12 s. Changes that made this possible: closed-form vectorised curve prediction, lazy prediction (only computed when the cheap tests pass), a per-step cache of relative geometry in the controller, and TraCI subscriptions (one round trip per step instead of three per vehicle).
 
-**Scenario suite (built): `python -m sim.suite`.** 17 cases, each run with the system and with nobody equipped on the same seed. A case is an *expectation* (the design promises it; FAIL if broken) or a *limitation* (a known failure; the check asserts it still reproduces, so a reported limitation cannot quietly vanish). Result of the last run: 12 expectations PASS, 5 limitations reproduced, no early release anywhere. Glare is victim-seconds within an assumed 200 m range (placeholder).
+**Scenario suite (built): `python -m sim.suite`.** 17 cases, each run with the system and with nobody equipped on the same seed. A case is an *expectation* (the design promises it; FAIL if broken) or a *limitation* (a known failure; the check asserts it still reproduces, so a reported limitation cannot quietly vanish). Result of the last run (after the 16 Dec fixes): 14 expectations PASS, 3 limitations reproduced, no early release anywhere. Glare is victim-seconds within an assumed 200 m range (placeholder).
 
 | Case | Result | Notes |
 |---|---|---|
 | Head-on, curve, median 10 m, accelerating oncoming, overtake with oncoming, 50 % packet loss | PASS | glare 0 to 0.4 s against 3.6 to 12.9 s baseline |
 | Parallel road 50 m, same direction | PASS | no dip (must not) |
+| **Oncoming vehicle brakes to a stop** (fixed 16 Dec) | PASS | glare 5.1 s against 17.8 s baseline (was 13.8 s). The stopped vehicle's speed gate is lifted by the facing vehicle; both dip. The remaining glare is the time before the 150 m dip distance, when closing speed is low |
+| **Both vehicles stopped 120 m apart, facing** (fixed 16 Dec) | PASS | glare 6.0 s against 68.4 s baseline (was no dip at all): both dip below 150 m |
 | Turn-off at a junction | PASS | veto held 8.5 s then released; does not stick |
 | Link lost after the dip | PASS | released by the fallback timer, not early |
 | Replayed packets, packets claiming 150 m/s | PASS | rejected, counted, no dip, encounter still handled |
-| **Oncoming vehicle brakes to a stop** | LIMITATION | glare 13.8 s against 17.8 s baseline. The stopped vehicle is below the low-speed gate and keeps its high beam; the approaching vehicle dips only at about 100 m because closing speed is low |
-| **Both vehicles stopped 120 m apart, facing** | LIMITATION | no dip at all, glare equals baseline (68 s). Range stays above `D_min` (100 m) and both are below the low-speed gate |
 | **Link down for the whole approach** | LIMITATION | no dip, glare equals baseline. Unavoidable without a second sensor |
 | **Consistent phantom oncoming car (spoof)** | LIMITATION | one forced dip, 6 s of low beam, then released. A kinematically consistent fake is indistinguishable from a real car |
 | **Phantom that never moves (spoof)** | LIMITATION | forced dip, cleared 1.2 s after the attacker stopped. Not rejected: the validation has no speed-versus-displacement consistency check |
 
-Consequences, for the report and the open items: (1) the low-speed gate and `D_min` need a decision for slow and standoff encounters; (2) veto-only bounds the harm of spoofing to lost visibility, never to glare, and the driver override is the escape; (3) a speed-versus-displacement consistency check would reject the static phantom but was not added, because with 5 m GPS noise over a 0.1 s packet gap it would risk rejecting real vehicles (not evaluated); signed messages remain future work.
+Consequences, for the report and the open items: (1) slow and standoff encounters were fixed on 16 Dec by raising `D_min` to 150 m and lifting the speed gate for a facing vehicle (cost: slightly earlier dips when closing slowly; penetration-sweep numbers are unchanged because highway-speed head-on dips are set by the time rule); (2) veto-only bounds the harm of spoofing to lost visibility, never to glare, and the driver override is the escape; (3) a speed-versus-displacement consistency check would reject the static phantom but was not added, because with 5 m GPS noise over a 0.1 s packet gap it would risk rejecting real vehicles (not evaluated); signed messages remain future work.
 
-**Override-suspension sweep (built): `python -m sim.suite --override-sweep`.** Traffic scenario, everybody equipped, 8 seeds, mean ±95 % CI. The driver model is a deliberate STRESS CASE: a driver who sits on an unjustified veto (low beam, nobody oncoming within 400 m) presses the override after about 1 s [P]. (The sweep ran before a one-step timer fix, so effective patience was 1.1 s.) With a 3 s patience nobody ever overrides, because the longest unjustified veto in this traffic is 1.7 s. Baseline glare without the system is 824 ±30 s.
+**Override-suspension sweep (built): `python -m sim.suite --override-sweep`.** Traffic scenario, everybody equipped, 8 seeds, mean ±95 % CI, baseline glare without the system 824 ±30 s. The driver model is a deliberate STRESS CASE: a driver who sits on an unjustified veto (low beam, nobody oncoming within 400 m) presses the override after about 1 s [P] (3 s patience never overrides: the longest such veto is 1.7 s). Glare is victim-seconds within an assumed 200 m range (placeholder).
 
-| Drivers | Suspension | Glare within 200 m | Reduction | Unjustified veto | Overrides per run |
+| Drivers | Suspension | Glare | Reduction | Unjustified veto | Overrides per run |
 |---|---|---|---|---|---|
-| Never override | 60 s | 43 ±9 s | 95 % ±1 | 71 ±15 s | 0 |
-| Impatient | 0 s | 43 ±9 s | 95 % ±1 | 54 ±11 s | 51 ±10 |
-| Impatient | 10 s | 78 ±23 s | 91 % ±3 | 54 ±11 s | 51 ±10 |
-| Impatient | 30 s | 296 ±125 s | 64 % ±16 | 41 ±8 s | 39 ±7 |
-| Impatient | 60 s | 397 ±194 s | 52 % ±24 | 29 ±4 s | 27 ±4 |
+| Never override | n/a | 43 ±9 s | 95 % ±1 | 71 ±15 s | 0 |
+| Impatient | fixed 0 s | 43 ±9 s | 95 % ±1 | 49 ±10 s | 51 ±10 |
+| Impatient | fixed 10 s | 77 ±22 s | 91 % ±3 | 49 ±10 s | 51 ±10 |
+| Impatient | fixed 30 s | 298 ±127 s | 64 % ±16 | 38 ±8 s | 39 ±7 |
+| Impatient | fixed 60 s | 400 ±196 s | 51 % ±25 | 27 ±4 s | 27 ±4 |
+| Impatient | **adaptive (floor 5 s, cap 60 s)** | 56 ±16 s | 93 % ±2 | 48 ±10 s | 50 ±10 |
 
-Reading: a long suspension makes each override cost more glare (the system is off when the next vehicle arrives, exactly the limitation in section 18) while buying back only about 40 s of low-beam time per run. A suspension of 10 s or less keeps the benefit (91 to 95 %). **This challenges decision D6 (60 s)**: with this stress-case driver, 60 s halves the glare benefit. It does not prove 60 s wrong (a real driver model is not available; the placeholder is 1 s patience), so D6 stays, flagged for the owner to revisit with this table. Caveat: the column "glare from overridden sources" in the JSON is at a 400 m range, unlike the 200 m glare column.
+Reading: a fixed 60 s suspension halves the glare benefit for this driver, because the system is off when the next vehicle arrives (the limitation in section 18). The adaptive rule keeps 93 % of the benefit and the same low-beam time saved as a fixed 10 s suspension; the two are not statistically distinguishable here (confidence intervals overlap), so do not claim adaptive beats a short fixed time. **What this sweep cannot show:** all its overrides are made with nobody oncoming, so the adaptive rule's main purpose (staying off through the one overridden encounter) is not exercised; that is covered only by unit tests (`tests/test_slow_and_suspension.py`). The 1 s patience is a placeholder, not a measured human. The "glare from overridden sources" figure in the JSON is at a 400 m range, unlike the 200 m glare column.
 
 **Not yet built:** OSM scenarios and map-error model, hill crest, swerve, junction with the real OSM map.
 
@@ -354,7 +356,7 @@ Each scenario is run with and without the system, and across GPS-noise, packet-l
 | Parameter | Starting value |
 |-----------|----------------|
 | `T_dip` | ~5 s |
-| `D_min` | ~100 m |
+| `D_min` | 150 m (raised from 100 m) |
 | `D_restore` | ~150–200 m, larger than dip distance |
 | `N_confirm` | 2 packets |
 | `θ_onc` | 30° (applied to the predicted heading difference) |
@@ -423,8 +425,8 @@ If time is short, cut in this order: hardware bench test, DEM terrain detail, sp
 - [ ] Verify: ABS mandate dates, AIS-140, UN lighting regulations, radio standard and spectrum in India
 - [ ] Fix the override gesture (HMI)
 - [ ] Decide: on suspension expiry mid-encounter, dip immediately or wait for the encounter to end
-- [ ] Decide: low-speed gate and `D_min` for slow and standoff encounters (suite limitations: braking oncoming vehicle, 120 m face-to-face standoff)
-- [ ] Revisit D6 (60 s suspension) in light of the override sweep (60 s halves the glare benefit for an impatient driver); needs a real driver model or a source
+- [ ] Tune `suspension_floor_s` and `d_min` (150 m) and check the real-driver override behaviour (no source yet)
+- [ ] Hardware note: GPS course at standstill is unreliable; the standoff fix needs a held heading or compass on the real module
 - [ ] Decide whether to add a speed-versus-displacement consistency check against static phantoms (risk of false rejects under GPS noise, not yet evaluated)
 - [ ] Tune all [P] parameters in simulation
 - [ ] Confirm solo or team, for README roles

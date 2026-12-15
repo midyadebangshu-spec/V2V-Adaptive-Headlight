@@ -88,6 +88,9 @@ class BeamController:
         self.events: List[Event] = []        # decision log
         self._suspended_until: Optional[float] = None
         self._prev_override = False
+        self._susp_start = 0.0
+        self._susp_ids: set = set()           # tracks that were ahead when the driver overrode
+        self._susp_irrelevant: Dict[str, float] = {}
         self._speed_gated = False
         self._light_gated = False
 
@@ -166,6 +169,8 @@ class BeamController:
             return Decision(inp.request_high, self.state, hard)
 
         soft = self._soft_gate_reason(own, inp)
+        if soft == "low own speed" and self._facing_close(own, now):
+            soft = ""        # an oncoming or facing vehicle within d_min blinds us even when we crawl or stand
         if soft and not self.tracks.engaged():
             self.state = State.GATED_OFF
             return Decision(inp.request_high, self.state, soft)
@@ -174,8 +179,18 @@ class BeamController:
         if override_edge:
             self._reset_engagement()
             self._suspended_until = now + p.suspension_s
-            self.events.append(Event(now, "override", None, {"suspended_until": self._suspended_until}))
+            self._susp_start = now
+            self._susp_irrelevant = {}
+            self._susp_ids = {t.vehicle_id for t in self.tracks.all()
+                              if now - t.rx_time <= p.packet_timeout and self._relative(t, own, now).longitudinal > 0.0}
+            self.events.append(Event(now, "override", None, {"suspended_until": self._suspended_until,
+                                                             "tracked": len(self._susp_ids)}))
 
+        if self._suspended_until is not None and now < self._suspended_until and p.suspension_adaptive:
+            why = self._suspension_end_reason(own, now)
+            if why:
+                self.events.append(Event(now, "suspension_end", None, {"how": why}))
+                self._suspended_until = None
         if self._suspended_until is not None and now < self._suspended_until:
             self.state = State.SUSPENDED
             return Decision(inp.request_high, self.state, "driver override",
@@ -247,6 +262,50 @@ class BeamController:
         if self._speed_gated:
             return "low own speed"
         return ""
+
+    def _facing_close(self, own: OwnState, now: float) -> bool:
+        for t in self.tracks.all():
+            if now - t.rx_time <= self.p.packet_timeout:
+                rel = self._relative(t, own, now)
+                if rel.range <= self.p.d_min and is_oncoming(rel, self.p):
+                    return True
+        return False
+
+    def _suspension_end_reason(self, own: OwnState, now: float) -> str:
+        """Adaptive suspension (replaces a fixed clock): the driver overrode ONE encounter, so the
+        system stays off until the vehicles tracked at that moment are done with, not for a fixed
+        time. A vehicle that was not tracked then re-engages the system at once. Capped by
+        suspension_s; held for at least suspension_floor_s against flicker."""
+        p = self.p
+        for t in self.tracks.all():
+            if t.vehicle_id not in self._susp_ids and self._is_triggering(t, own, now):
+                return "new_vehicle"
+        if now - self._susp_start < p.suspension_floor_s:
+            return ""
+        for vid in self._susp_ids:
+            if not self._suspension_track_done(vid, own, now):
+                return ""
+        return "encounter_done"
+
+    def _suspension_track_done(self, vid: str, own: OwnState, now: float) -> bool:
+        p = self.p
+        t = self.tracks.get(vid)
+        if t is None:
+            return True
+        age = now - t.rx_time
+        if age > p.packet_timeout:
+            return age > p.max_extrapolate            # silent: trust it is gone only after the extrapolation limit
+        rel = self._relative(t, own, now)
+        if rel.longitudinal < 0.0 and rel.closing_speed < -p.opening_eps:
+            return True                               # passed
+        # Still relevant: oncoming by the full test, or simply far ahead and closing inside our corridor
+        # (the prediction horizon does not reach a distant vehicle yet, so is_oncoming alone would say no).
+        if is_oncoming(rel, p) or (rel.longitudinal > 0.0 and rel.closing_speed >= p.v_close_min
+                                   and abs(rel.lateral) <= p.lat_max):
+            self._susp_irrelevant.pop(vid, None)
+            return False
+        since = self._susp_irrelevant.setdefault(vid, now)
+        return now - since >= p.irrelevant_hold        # no longer oncoming (turned off, same direction)
 
     def _reset_engagement(self) -> None:
         for t in self.tracks.engaged():

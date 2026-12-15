@@ -59,14 +59,14 @@ def _no_dip(r, b):
 
 
 def _brake(r, b):
-    ok = r["m"]["early_releases"] == 0 and _g(r) < _g(b)
-    return ok, (f"glare {_g(r):.1f} s vs {_g(b):.1f} s baseline. The stopped vehicle is below the low-speed gate and "
-                f"keeps its high beam; the approaching one dips only at about 100 m")
+    ok = r["m"]["early_releases"] == 0 and _g(r) <= 0.4 * _g(b) and r["m"]["overall_dips"] >= 2
+    return ok, (f"glare {_g(r):.1f} s vs {_g(b):.1f} s baseline; the remaining glare is the time before the "
+                f"150 m dip distance, when the closing speed is low")
 
 
 def _standoff(r, b):
-    ok = r["m"]["overall_dips"] == 0 and _g(r) >= 0.9 * _g(b)
-    return ok, f"dips {r['m']['overall_dips']}, glare {_g(r):.1f} s vs {_g(b):.1f} s baseline: no protection at all"
+    ok = r["m"]["early_releases"] == 0 and _g(r) <= 0.15 * _g(b) and r["m"]["overall_dips"] >= 2
+    return ok, f"both dip below 150 m although stopped: glare {_g(r):.1f} s vs {_g(b):.1f} s baseline"
 
 
 def _turnoff(r, b):
@@ -128,8 +128,8 @@ CASES: List[Case] = [
     Case("same_direction", "expect", {"scenario": "same_direction"}, _no_dip, "fast car follows a slow one: must not dip"),
     Case("overtake", "expect", {"scenario": "overtake"}, _protects(0.2), "overtake with an oncoming vehicle"),
     Case("accelerating", "expect", _ev("accelerate"), _protects(0.2), "oncoming vehicle accelerates 20 to 30 m/s"),
-    Case("braking_oncoming", "limitation", _ev("brake_stop"), _brake, "oncoming vehicle brakes to a stop"),
-    Case("face_to_face_stop", "limitation", _ev("face_to_face_stop"), _standoff, "both stop 120 m apart, facing"),
+    Case("braking_oncoming", "expect", _ev("brake_stop"), _brake, "oncoming vehicle brakes to a stop"),
+    Case("face_to_face_stop", "expect", _ev("face_to_face_stop"), _standoff, "both stop 120 m apart, facing"),
     Case("turn_off", "expect", {"scenario": "turnoff"}, _turnoff, "oncoming vehicle turns off at a junction"),
     Case("loss_50pct", "expect", {"scenario": "straight", "channel": ChannelConfig(loss_base=0.5)}, _loss, "50 % packet loss"),
     Case("dropout_after_dip", "expect", {"scenario": "straight", "channel": ChannelConfig(blackouts=((27.0, 50.0),))},
@@ -195,13 +195,16 @@ IMPATIENT_S = 1.0      # [P] STRESS CASE: override after 1 s on an unjustified v
 def _override_one(args) -> dict:
     seed, suspension, mode = args
     base = SimConfig(scenario="traffic", workdir="output", seed=seed)
+    impatient = DriverConfig(mode="never", impatient_s=IMPATIENT_S)
     if mode == "baseline":
         cfg = replace(base, system=False)
     elif mode == "patient":                 # nobody ever overrides
-        cfg = replace(base, params=replace(base.params, suspension_s=suspension))
-    else:                                   # impatient drivers override unjustified vetoes
-        cfg = replace(base, params=replace(base.params, suspension_s=suspension),
-                      driver=DriverConfig(mode="never", impatient_s=IMPATIENT_S))
+        cfg = replace(base, params=replace(base.params, suspension_adaptive=False, suspension_s=suspension))
+    elif mode == "fixed":                   # impatient drivers, fixed-clock suspension
+        cfg = replace(base, params=replace(base.params, suspension_adaptive=False, suspension_s=suspension),
+                      driver=impatient)
+    else:                                   # 'adaptive': suspension ends with the overridden encounter (cap 60 s)
+        cfg = replace(base, params=replace(base.params, suspension_adaptive=True), driver=impatient)
     m = summarize(run(cfg))
     return {"seed": seed, "suspension": suspension, "mode": mode, "glare": m["glare_by_range_s"][G],
             "from_overridden": m["glare_from_overridden_s"], "unjustified": m["veto_unjustified_s"],
@@ -213,8 +216,9 @@ def override_sweep(seeds: int = 8, workers: int = 3) -> List[dict]:
     for sd in range(seeds):
         jobs.append((sd, 0.0, "baseline"))
         jobs.append((sd, 60.0, "patient"))
+        jobs.append((sd, 60.0, "adaptive"))
         for s_ in SUSPENSIONS:
-            jobs.append((sd, s_, "impatient"))
+            jobs.append((sd, s_, "fixed"))
     with ProcessPoolExecutor(max_workers=workers) as ex:
         return list(ex.map(_override_one, jobs))
 
@@ -222,7 +226,7 @@ def override_sweep(seeds: int = 8, workers: int = 3) -> List[dict]:
 def override_table(rows: List[dict]) -> List[dict]:
     base = {r["seed"]: r["glare"] for r in rows if r["mode"] == "baseline"}
     out = []
-    groups = [("patient", 60.0)] + [("impatient", s_) for s_ in SUSPENSIONS]
+    groups = [("patient", 60.0), ("adaptive", 60.0)] + [("fixed", s_) for s_ in SUSPENSIONS]
     for mode, s_ in groups:
         rs = [r for r in rows if r["mode"] == mode and r["suspension"] == s_]
         out.append({"mode": mode, "suspension": s_,

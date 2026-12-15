@@ -18,7 +18,7 @@ Environment: virtual env at `.venv` (SUMO 1.29.0 via pip). Run tests with `./.ve
 ## Design rules that must hold
 
 - **Veto-only.** The system may only suppress high beam, never turn it on. Output = driver requests high AND NOT veto.
-- **Driver always wins.** An override suspends the system for 60 s (a parameter). While suspended, keep broadcasting the true beam state.
+- **Driver always wins.** An override suspends the system until the overridden encounter is over (adaptive: floor 5 s, cap 60 s; a vehicle not tracked at override time re-engages it at once). A fixed 60 s clock is a selectable mode. While suspended, keep broadcasting the true beam state.
 - **Fail-safe is pass-through.** Module fault, power loss or invalid GPS means the driver controls the beam as in a car without the system.
 - **Soft gates (daylight, low speed) never lift the veto mid-encounter** and have hysteresis; hard gates (fault, no GPS) pass through but keep engagement memory.
 - **Validate packets** (age, order, plausibility) before they touch a track; a stale or replayed packet must never regress a track.

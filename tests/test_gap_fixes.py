@@ -207,14 +207,14 @@ def test_replayed_packets_cannot_move_a_dipped_vehicle_back_in_time():
 
 # --------------------------------------------------------- override edge
 def test_held_override_gesture_counts_once_from_the_rising_edge():
-    s = run_head_on(inputs=lambda t: Inputs(True, override=16.0 <= t < 21.0), duration=90)
+    s = run_head_on(params=Params(suspension_adaptive=False), inputs=lambda t: Inputs(True, override=16.0 <= t < 21.0), duration=90)
     sus = [x.t for x in s if x.decision.state == State.SUSPENDED]
     assert sus[0] == pytest.approx(16.0, abs=0.01)
     assert sus[-1] == pytest.approx(75.9, abs=0.15)         # 16 + 60, not extended by the hold
 
 
 def test_second_override_after_release_restarts_the_timer():
-    s = run_head_on(inputs=lambda t: Inputs(True, override=(16.0 <= t < 16.5) or (30.0 <= t < 30.5)), duration=100)
+    s = run_head_on(params=Params(suspension_adaptive=False), inputs=lambda t: Inputs(True, override=(16.0 <= t < 16.5) or (30.0 <= t < 30.5)), duration=100)
     sus = [x.t for x in s if x.decision.state == State.SUSPENDED]
     assert sus[-1] == pytest.approx(89.9, abs=0.15)          # 30 + 60
 

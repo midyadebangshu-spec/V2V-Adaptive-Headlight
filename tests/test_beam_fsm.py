@@ -183,7 +183,7 @@ def test_release_waits_for_every_engaged_track():
 def test_override_suspends_for_60s_and_driver_gets_high():
     def inputs(t):
         return Inputs(True, override=(abs(t - 16.0) < 1e-6))
-    s = run_head_on(inputs=inputs, duration=90)
+    s = run_head_on(params=Params(suspension_adaptive=False), inputs=inputs, duration=90)   # fixed-clock mode
     assert dipped(next(x for x in s if abs(x.t - 15.9) < 1e-6))
     after = [x for x in s if 16.0 <= x.t < 76.0]
     assert all(x.decision.state == State.SUSPENDED and x.decision.output_high for x in after)
