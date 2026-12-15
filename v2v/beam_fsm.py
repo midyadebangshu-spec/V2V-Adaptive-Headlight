@@ -28,9 +28,9 @@ step() once per control tick.
 
 import math
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from .geometry import OwnState, compute_relative, latlon_to_local
 from .packet import Packet
@@ -44,6 +44,19 @@ class State(Enum):
     HIGH_ALLOWED = "high_allowed"
     DIPPED = "dipped"
     SUSPENDED = "suspended"
+
+
+@dataclass(frozen=True)
+class Event:
+    """One entry of the decision log: what the module decided and why.
+
+    kinds: 'dip', 'release', 'state', 'override', 'reject'.
+    The metrics stage joins these with simulator ground truth.
+    """
+    t: float
+    kind: str
+    vehicle_id: Optional[str] = None
+    detail: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -70,6 +83,7 @@ class BeamController:
         self.tracks = TrackManager()
         self.state = State.GATED_OFF
         self.stats: Counter = Counter()      # rejected-packet counters, by reason
+        self.events: List[Event] = []        # decision log
         self._suspended_until: Optional[float] = None
         self._prev_override = False
         self._speed_gated = False
@@ -82,6 +96,7 @@ class BeamController:
         reason = self._reject_reason(pkt, now)
         if reason:
             self.stats[reason] += 1
+            self.events.append(Event(now, "reject", pkt.vehicle_id, {"reason": reason}))
             return
         rel = compute_relative(own, pkt, now)
         t = self.tracks.update(pkt, now)
@@ -119,6 +134,14 @@ class BeamController:
 
     # ------------------------------------------------------------------- step
     def step(self, now: float, own: OwnState, inp: Inputs) -> Decision:
+        prev = self.state
+        d = self._step(now, own, inp)
+        if d.state != prev:
+            self.events.append(Event(now, "state", None,
+                                     {"from": prev.value, "to": d.state.value, "reason": d.reason}))
+        return d
+
+    def _step(self, now: float, own: OwnState, inp: Inputs) -> Decision:
         p = self.p
         self.tracks.prune(now, p.packet_timeout + p.max_extrapolate + 1.0)
         override_edge = inp.override and not self._prev_override
@@ -138,6 +161,7 @@ class BeamController:
         if override_edge:
             self._reset_engagement()
             self._suspended_until = now + p.suspension_s
+            self.events.append(Event(now, "override", None, {"suspended_until": self._suspended_until}))
 
         if self._suspended_until is not None and now < self._suspended_until:
             self.state = State.SUSPENDED
@@ -152,15 +176,21 @@ class BeamController:
         for t in self.tracks.all():
             if not t.engaged and self._is_triggering(t, own, now):
                 t.engaged = True
-                self._update_release(t, compute_relative(own, t.packet, now), now)
+                rel = compute_relative(own, t.packet, now)
+                self._update_release(t, rel, now)
+                self.events.append(Event(now, "dip", t.vehicle_id, {
+                    "est_range": rel.range, "est_closing": rel.closing_speed,
+                    "est_t_cpa": rel.t_cpa, "est_miss": rel.cpa_dist}))
 
         engaged = self.tracks.engaged()
         reason = "clear"
         if engaged:
             self.state = State.DIPPED
             reason = "oncoming vehicle"
-            if all(self._track_clear(t, own, now) for t in engaged):
-                for t in engaged:
+            reasons = [(t, self._track_clear(t, own, now)) for t in engaged]
+            if all(r for _, r in reasons):
+                for t, r in reasons:
+                    self.events.append(Event(now, "release", t.vehicle_id, {"how": r}))
                     t.reset_engagement()
                 self.state = State.HIGH_ALLOWED
                 reason = "released"
@@ -235,7 +265,10 @@ class BeamController:
         else:                                          # opening but still ahead: diverging
             t.release_time = float("inf")              # backstop/relevance valve decide
 
-    def _track_clear(self, t: Track, own: OwnState, now: float) -> bool:
+    def _track_clear(self, t: Track, own: OwnState, now: float) -> str:
+        """Why this track no longer holds the veto, or '' if it still does.
+        Reasons: 'measured' (primary), 'relevance', 'backstop', 'fallback_timer',
+        'extrapolation_cap' (lost-packet paths)."""
         p = self.p
         age = now - t.rx_time
         if age <= p.packet_timeout:                    # track alive: MEASURED evidence
@@ -243,10 +276,11 @@ class BeamController:
             if t.passed:
                 # Primary release: seen to pass, at least allowance_floor since
                 # closest approach (GPS error at the crossing), and MEASURED
-                # separation >= gap_needed (rear glare onto the passed vehicle).
-                # The crossing-time estimate is deliberately not used here.
-                return (now - t.crossed_at >= p.allowance_floor
-                        and rel.range >= p.gap_needed)
+                # separation >= gap_needed. The crossing-time estimate is
+                # deliberately not used here.
+                if now - t.crossed_at >= p.allowance_floor and rel.range >= p.gap_needed:
+                    return "measured"
+                return ""
             # Not yet passed: no timer can release it.
             # (1) Relevance valve: a track that stops being oncoming without ever
             #     passing (U-turn, turn-off, lock-step on a parallel road) must not
@@ -257,17 +291,17 @@ class BeamController:
                 if t.irrelevant_since is None:
                     t.irrelevant_since = now
                 if now - t.irrelevant_since >= p.irrelevant_hold:
-                    return True
+                    return "relevance"
             # (2) Backstop: diverged without crossing and already far away.
             d_back = max(p.d_restore, dip_range(t.v_rel_last, p))
             if rel.closing_speed < -p.opening_eps and rel.range > d_back:
                 if t.apart_since is None:
                     t.apart_since = now
-                return now - t.apart_since >= p.hold_time
+                return "backstop" if now - t.apart_since >= p.hold_time else ""
             t.apart_since = None
-            return False
+            return ""
         # Track lost (silent): FALLBACK. Stay dipped, dead-reckon, and release by
         # the crossing-time estimate + allowance, capped at max_extrapolate.
         if age > p.max_extrapolate:
-            return True
-        return now >= t.release_time
+            return "extrapolation_cap"
+        return "fallback_timer" if now >= t.release_time else ""

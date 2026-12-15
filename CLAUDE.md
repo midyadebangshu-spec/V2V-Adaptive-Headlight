@@ -8,9 +8,11 @@ V2V adaptive headlight dipper: a proof-of-concept Python simulation (SUMO + TraC
 
 ## Status
 
-Spec written. Core logic in `v2v/` is built and unit-tested (`params`, `packet`, `geometry`, `trigger`, `tracker`, `beam_fsm`). Not built yet: `sim/` (SUMO networks, routes, TraCI runner), `analysis/` (metrics, glare, plots), sensor/channel/map-error models, OSM map matching, `README.md`.
+Spec written. Core logic in `v2v/` is built and unit-tested (`params`, `packet`, `geometry`, `trigger`, `tracker`, `beam_fsm`, with a decision log in `controller.events`). The SUMO runner works: `sim/` (scenarios `straight` and `curve`, TraCI runner, sensor/channel/driver models) and `analysis/` (metrics, plots). Not built yet: dense-traffic and penetration scenarios, overtake/parallel/junction scenarios, map-error model, OSM map matching, photometric glare model, `README.md`.
 
-Environment: virtual env at `.venv` (SUMO 1.29.0 via pip). Run tests with `./.venv/bin/python -m pytest -q` (68 tests, about 20 s; the Monte Carlo noise tests are the slow ones).
+Run a comparison: `./.venv/bin/python -m sim.run --scenario straight --compare --plot output/straight.png` (add `--gui` to watch; `output/` is git-ignored).
+
+Environment: virtual env at `.venv` (SUMO 1.29.0 via pip). Run tests with `./.venv/bin/python -m pytest -q` (78 tests, about 35 s; the Monte Carlo noise tests and the SUMO integration tests are the slow ones).
 `sumo-gui` must be launched as a separate process with `--start` and an explicit `--remote-port`, then connected with `traci.init(port)`; `traci.start([... "sumo-gui" ...])` hangs.
 
 ## Design rules that must hold
@@ -39,6 +41,8 @@ Environment: virtual env at `.venv` (SUMO 1.29.0 via pip). Run tests with `./.ve
 - GUI: colour vehicles by beam state, draw beam cones and radio range as polygons via TraCI. No night look is wanted.
 - Inject sensor, channel and **map errors**; a perfect map flatters the design.
 - Include the penetration-rate sweep and the override-suspension sweep (0/10/30/60 s).
+
+- The glare metric is a **geometric proxy with placeholder numbers**. Never quote a glare reduction without stating the assumed glare range (the metrics print a sweep). After an oncoming pass the beams point away from each other, so a post-pass hold is not about mirror glare.
 
 ## Honesty rules (hackathon requirement)
 

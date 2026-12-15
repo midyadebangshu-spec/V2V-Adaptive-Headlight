@@ -18,9 +18,11 @@ def dip_range(v_close: float, p: Params) -> float:
 def allowance(v_close: float, p: Params) -> float:
     """Time after crossing before high beam may return.
 
-    allowance = max(floor, gap_needed / v_close). Covers rear glare onto the
-    vehicle just passed, and the two vehicles releasing at slightly different
-    moments. v_close is floored at v_close_min so slow approaches stay bounded.
+    allowance = max(floor, gap_needed / v_rel). Used by the lost-packet FALLBACK
+    only. Covers uncertainty about the crossing instant, side spill during the
+    pass and re-dip flicker. (It is NOT about mirror glare: after an oncoming
+    pass the beams point away from each other.) v_rel is floored at
+    v_close_min so slow approaches stay bounded.
     """
     return max(p.allowance_floor, p.gap_needed / max(v_close, p.v_close_min))
 

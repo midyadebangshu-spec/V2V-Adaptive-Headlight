@@ -182,7 +182,9 @@ There are two release paths, chosen per track by whether packets are still arriv
 A track is clear only when **all** hold:
 1. **Passed:** the vehicle has been seen to pass: range opening and the vehicle now behind us.
 2. **Floor:** at least `allowance_floor` (1.0 s) has elapsed since the estimated closest approach (covers GPS error at the crossing).
-3. **Separation:** the **measured** range has reached `gap_needed` [P ≈ 50 m], so our high beam no longer lights the passed vehicle's mirrors at close range.
+3. **Separation:** the **measured** range has reached `gap_needed` [P ≈ 50 m].
+
+**Why hold after the pass at all (corrected).** An earlier draft said the hold protects the passed vehicle's mirrors. That is wrong for oncoming vehicles: after the pass each vehicle's beam points away from the other, so a high beam does not light the other's mirrors (that only happens for a follower travelling the same way). The real reasons are (a) uncertainty about the crossing instant (GPS error of a few metres), (b) side spill from a high beam at very short lateral distance during the pass, and (c) avoiding rapid re-dipping. The hold costs visibility, so `gap_needed` should be tuned down once a side-spill model exists. **Open item:** the simulation's geometric cone model cannot justify any post-pass gap (it always shows zero post-pass glare), so a photometric side-spill model with a cited source is needed to set this value.
 
 No timer can release an unpassed track while its packets arrive. If the oncoming vehicle brakes or stops before crossing, it is never "passed" and we stay dipped. Early release is the harmful error (glare); late release only costs visibility.
 
@@ -223,6 +225,20 @@ Backstop: a track diverging without crossing, with range above `max(D_restore, D
 
 **Stack:** SUMO + TraCI (pip: `eclipse-sumo`, `traci`), Python, one repository, runnable by judges.
 
+**Implemented so far (`sim/`, `analysis/`):**
+- `sim/scenarios.py` builds networks from code (left-hand traffic, one lane each way): `straight` and `curve` (300 m radius bend). No SUMO binaries in git.
+- `sim/runner.py` drives SUMO through TraCI, one `BeamController` per equipped vehicle, noisy sensors, a lossy radio channel, a driver model, and records a trace plus the controllers' decision logs. `gui=True` colours vehicles by beam state, draws beam cones, keeps the vehicles in frame and can save screenshots.
+- `sim/models.py`: correlated GPS error (Gauss-Markov, 30 s correlation, not white), heading error that grows at low speed, per-vehicle wheel-speed scale error and yaw bias, packet loss rising near the range edge, latency and jitter, blackout windows.
+- `analysis/metrics.py`, `analysis/plots.py`, and the CLI `python -m sim.run --scenario straight --compare --plot output/straight.png`.
+- Decision log: every dip (with the module's own range, closing speed, predicted time to closest approach and miss distance), every release with its path (`measured`, `relevance`, `backstop`, `fallback_timer`, `extrapolation_cap`), state changes, overrides and rejected packets.
+- Same seed gives an identical trace; a different seed differs.
+
+**First results (seed 0, perfect-looking straight road, sensors and channel at default placeholder settings).** Both vehicles dip at about 200 m and release about 1.3 s after the pass (`measured`). 50 % packet loss still gives a correct dip with no early release. On the curve the dip comes at about 144 m with no glare. **These numbers depend on placeholder parameters and a geometric glare proxy; they are not results to present.**
+
+**The glare headline is circular unless the glare range is cited.** The proxy counts glare inside a cone out to `glare_range_m` (placeholder 400 m). The system dips at about 200 m, so against a 400 m glare range it removes about half the glare, and against a 200 m range all of it. The metrics always print glare against a sweep of assumed glare ranges (100 to 400 m). Setting the dip distance requires a cited glare threshold (open item).
+
+**Not yet built:** dense traffic and penetration scenarios (with two vehicles, 50 % penetration is a coin flip per vehicle), overtake, parallel road, junction scenarios, OSM scenarios, the spoofed-packet scenario, and the override sweep.
+
 **Sensor and channel models (all parameterised and seeded):**
 - **GPS:** position noise a few metres; course error larger at low speed.
 - **Vehicle speed:** wheel-speed scale error 1–3 %; compare with GPS Doppler noise.
@@ -248,7 +264,7 @@ Backstop: a track diverging without crossing, with range above `max(D_restore, D
 | Dip distance achieved | Distance at which each vehicle dipped |
 | Crossing-time error | Predicted vs true crossing time (simulator knows the truth) |
 | Early-release count | Releases while the other vehicle was still approaching |
-| Rear-glare time | Glare after the pass, due to short allowance |
+| Post-pass glare | Glare after the pass. With the geometric cone model this is always zero for oncoming pairs (beams point away); a side-spill model is needed to make it meaningful |
 | Visibility lost to late release | Time on low beam after the other vehicle had safely passed |
 | Override-caused glare | Glare during `SUSPENDED`, reported separately |
 | Fail-safe response | Time to low beam after packets stop |
