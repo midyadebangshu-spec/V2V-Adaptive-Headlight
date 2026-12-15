@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="V2V Dipper: a red and a yellow car dipping their beams to each other over a wireless link" width="680"></p>
+
 # V2V Adaptive Headlight Dipper
 
 A proof of concept for **Road Safety Hackathon 2027 (CoERS, IIT Madras), Theme 1: Safer Speeds on Rural Roads and Highways (night visibility)**.
