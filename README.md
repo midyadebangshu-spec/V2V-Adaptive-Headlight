@@ -35,6 +35,33 @@ High-beam glare from oncoming vehicles on unlit rural roads blinds drivers at th
 - **Packets are validated** (age, order, speed, position jump) before they touch a track, so a stale or replayed packet cannot move a track backwards.
 - **Vehicle speed, not dashboard speed.** Wheel speed first, GPS Doppler as a fallback.
 
+### The decision, step by step
+
+1. **Own state.** Wheel speed, yaw rate, GPS position and course, beam state and ambient light.
+2. **Packets in.** Each received packet is checked (age, order, plausible speed and position jump) and then updates that vehicle's track.
+3. **Oncoming test.** Both vehicles are stepped forward along constant-speed, constant-yaw-rate arcs to find the predicted closest approach. The other vehicle counts as oncoming if its heading is within 30 degrees of opposite, the predicted miss distance is under 20 m, it is ahead, and it is closing faster than 2 m/s. A stopped car facing us inside 150 m also counts (standoff).
+4. **Dip trigger.** Dip when the predicted crossing is within 5 s, or the range is within the larger of 150 m and closing speed times 5 s (capped by radio range), confirmed by 2 packets in a row. All numbers are placeholders [P] in `v2v/params.py`.
+5. **Gates.** The system is off in daylight (ambient light above about 50 lux, with hysteresis) and below 40 km/h unless a vehicle faces us within 150 m. Once an encounter is engaged, these soft gates never lift the veto. Module fault or invalid GPS passes the driver's control straight through.
+6. **State machine.** `GATED_OFF`, `HIGH_ALLOWED`, `DIPPED`, `SUSPENDED`. Output is high beam only if the driver requests it and the state is not `DIPPED`. A driver override moves `DIPPED` to `SUSPENDED` until the encounter is over (5 to 60 s).
+7. **Release.** Per vehicle, only on measured evidence (seen to pass, 1 s after crossing, at least 50 m apart). The crossing-time estimate is the fallback when packets are lost, with capped extrapolation. A track that stops being oncoming without passing is dropped after 3 s.
+8. **Decision log.** Every dip, release, override, gate and rejected packet is logged by the controller, and the metrics join that log to simulator truth.
+
+### Flyovers and the map
+
+Position alone cannot tell a flyover from the road beneath it, so two cars on different levels look like a head-on pair. Two optional layers address this, and both can only remove a dip, never add one.
+
+- **Map layer** (`v2v/roadmap.py`, `sim/osmnet.py`). OpenStreetMap roads are loaded as a graph. A stateful matcher places each vehicle on a way (position, heading and continuity with the last match) and reports whether the two vehicles are on unconnected ways at different levels (OSM `layer`, `bridge` or `tunnel` tags). The map must be confident (a clear score gap to the best way on another level) for 3 packets in a row; otherwise the geometric rule decides.
+- **Level gate** (`v2v/levelgate.py`). A vehicle is ruled out as being on another level only if the map says so **and** a physical source confirms it, and no source says "same level". The sources are a barometric height difference (the sender's reading rides in the packet's `elevation_m`, the receiver subtracts its own) and the elevation angle of the signal from a vertically spaced antenna pair (height difference = ground range x tan of the angle, used inside 150 m). Each source takes the median of its last 10 samples and answers separated (4 m or more), level (2 m or less) or unknown. Any doubt resolves to a dip, the harmless direction.
+
+The sensor models in the simulator (barometer offset and drift, antenna-angle multipath and pitch error) are placeholders. See the level sweep in [RESULTS.md](RESULTS.md).
+
+### How it is measured
+
+- **Glare exposure** is a geometric proxy: a high beam glares a driver inside its cone, within an assumed glare range, facing it. It is not photometric, so results are always shown across a sweep of ranges. Pairs on different levels are not counted.
+- **Early release** (the harmful error) means the beam was actually released while the other vehicle was still approaching. A hand-built trace test must flag one, because an earlier version of the metric could never fire.
+- **Unjustified veto time** is the visibility cost: low beam forced with nobody oncoming ahead.
+- Also reported: correct-dip rate, dip distance, release lag, flicker, and glare from overridden sources.
+
 The full design, state machine, parameters and open items are in [DESIGN_SPEC.md](DESIGN_SPEC.md), which is the source of truth.
 
 ## Packet
@@ -47,6 +74,7 @@ The full design, state machine, parameters and open items are in [DESIGN_SPEC.md
 | speed | wheel speed (GPS Doppler fallback) |
 | heading, yaw rate | GPS course and yaw rate |
 | beam state | the **sensed** beam state, not the intended one |
+| height (`elevation_m`) | optional barometric height, used only for the level gate; per-unit offset is not removed |
 
 Sent at 10 Hz (a placeholder value). Messages are not signed (see limitations).
 
@@ -57,7 +85,7 @@ Tested on Linux with Python 3.12. SUMO is installed from PyPI, so nothing is ins
 ```bash
 python3 -m venv .venv
 ./.venv/bin/pip install -r requirements.txt
-./.venv/bin/python -m pytest -q          # about 120 tests; the SUMO ones take a few minutes
+./.venv/bin/python -m pytest -q          # about 146 tests; the SUMO ones take a few minutes
 ```
 
 ## Run
@@ -71,7 +99,7 @@ python3 -m venv .venv
 # Watch it in the SUMO GUI (needs a display): beams drawn as cones, vehicles coloured by beam state
 ./.venv/bin/python -m sim.run --scenario straight --gui
 
-# All 23 scenarios with pass/fail expectations (about a minute)
+# All 25 cases with pass/fail expectations (a few minutes)
 ./.venv/bin/python -m sim.suite
 
 # Glare reduction against the share of equipped vehicles, with confidence intervals (about 10 min)
@@ -80,7 +108,11 @@ python3 -m venv .venv
 # Override-suspension sweep (about 20 min)
 ./.venv/bin/python -m sim.suite --override-sweep --seeds 8 --workers 3
 
-# Rebuild RESULTS.md from the saved data
+# Level gate sweep: flyover versus wrong layer tag, by sensor set (about 3 min each)
+./.venv/bin/python -m sim.levelsweep --seeds 20 --workers 3 --out output/level_sweep.json
+./.venv/bin/python -m sim.levelsweep --seeds 20 --workers 3 --bad 0.3 --out output/level_sweep_bad.json
+
+# Rebuild RESULTS.md from the saved data (copy the JSON from output/ to results/data/ first)
 ./.venv/bin/python -m analysis.make_results
 ```
 
@@ -106,8 +138,8 @@ Simulation only, placeholder glare model. Details, tables and the assumed glare 
 ## Repository layout
 
 ```
-v2v/         core logic, no SUMO: params, packet, geometry, trigger, tracker, beam_fsm, roadmap (map matching)
-sim/         SUMO and TraCI only: scenarios, runner, sensor/channel/driver models, suite, sweep, osmnet (OSM to SUMO and road graph)
+v2v/         core logic, no SUMO: params, packet, geometry, trigger, tracker, beam_fsm, roadmap (map matching), levelgate (level fusion)
+sim/         SUMO and TraCI only: scenarios, runner, sensor/channel/driver models, suite, sweep, levelsweep, osmnet (OSM to SUMO and road graph)
 tools/       fetch_osm.py: downloads small road extracts
 data/osm/    OpenStreetMap extracts (four sections near Chennai) and SOURCES.md
 analysis/    metrics (glare, encounters, early releases), plots, RESULTS.md generator
