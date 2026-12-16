@@ -9,6 +9,7 @@ explicit --remote-port, then connected with traci.init(); traci.start() with
 sumo-gui hangs on this setup.
 """
 
+import json
 import math
 import os
 import random
@@ -25,6 +26,7 @@ import traci
 import traci.constants as tc
 
 from v2v.beam_fsm import BeamController, Event, Inputs, State
+from v2v.roadmap import RoadGraph
 from v2v.geometry import OwnState, local_to_latlon, heading_diff
 from v2v.packet import Packet, PseudonymRotator
 from v2v.params import Params
@@ -47,8 +49,10 @@ class SimConfig:
     sensors: SensorConfig = field(default_factory=SensorConfig)
     channel: ChannelConfig = field(default_factory=ChannelConfig)
     driver: DriverConfig = field(default_factory=DriverConfig)
-    scenario_args: Tuple[Tuple[str, float], ...] = ()
+    scenario_args: Tuple[Tuple[str, object], ...] = ()
     spoofs: Tuple[Spoof, ...] = ()
+    map_offset_m: float = 0.0         # map error: the module's map is shifted by this many metres (seeded direction)
+    use_map: bool = False             # give each module the road graph of the scenario (OSM scenarios only)
     gui: bool = False
     gui_delay_ms: int = 60
     screenshots: Tuple[float, ...] = ()   # GUI only: simulation times (s) at which to save a PNG
@@ -78,7 +82,7 @@ class Trace:
 
 
 class _Agent:
-    def __init__(self, vid: str, equipped: bool, cfg: SimConfig):
+    def __init__(self, vid: str, equipped: bool, cfg: SimConfig, roadmap=None):
         # Per-vehicle seeding: a vehicle gets the same sensor noise, driver and ID
         # stream whatever the penetration, so sweeps compare like with like.
         rng = random.Random(f"{cfg.seed}-{vid}-agent")
@@ -87,7 +91,7 @@ class _Agent:
         self.sensors = VehicleSensors(random.Random(rng.getrandbits(32)), cfg.sensors, cfg.step_s)
         self.driver = Driver(random.Random(rng.getrandbits(32)), cfg.driver)
         self.ids = PseudonymRotator(rng.getrandbits(32), interval_s=300.0)
-        self.ctl: Optional[BeamController] = BeamController(cfg.params) if equipped else None
+        self.ctl: Optional[BeamController] = BeamController(cfg.params, roadmap=roadmap) if equipped else None
         self.beam_high = True          # night, high beam on until told otherwise
         self.prev_heading: Optional[float] = None
         self.own: Optional[OwnState] = None
@@ -207,6 +211,13 @@ def run(cfg: SimConfig) -> Trace:
     sc = build(cfg.scenario, workdir, seed=cfg.seed, **dict(cfg.scenario_args))
     channel = Channel(random.Random(rng.getrandbits(32)), cfg.channel)
     trace = Trace(cfg)
+    roadmap = None
+    if cfg.use_map and sc.graph:
+        with open(sc.graph) as fh:
+            roadmap = RoadGraph(json.load(fh))
+        if cfg.map_offset_m:
+            ang = random.Random(f"{cfg.seed}-map-offset").uniform(0, 2 * math.pi)
+            roadmap = roadmap.shifted(cfg.map_offset_m * math.cos(ang), cfg.map_offset_m * math.sin(ang))
     agents: Dict[str, _Agent] = {}
     drawn: set = set()
     fired: set = set()
@@ -236,7 +247,7 @@ def run(cfg: SimConfig) -> Trace:
                 if vid not in agents:
                     # Nested assignment: equipped at penetration p implies equipped at any p' > p.
                     u = random.Random(f"{cfg.seed}-{vid}-equip").random()
-                    agents[vid] = _Agent(vid, cfg.system and u < cfg.penetration, cfg)
+                    agents[vid] = _Agent(vid, cfg.system and u < cfg.penetration, cfg, roadmap)
 
             # 1. measure own state, 2. transmit
             positions = {v: (truth[v][0], truth[v][1]) for v in ids}

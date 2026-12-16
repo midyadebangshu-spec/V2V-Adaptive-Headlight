@@ -7,6 +7,7 @@ Roads are one lane per direction. Vehicles drive at a constant set speed
 """
 
 import inspect
+import json
 import math
 import os
 import random
@@ -28,6 +29,7 @@ class Scenario:
     # kind 'slow': change speed to `value` smoothly over `duration` s (works up or down);
     # kind 'speed': hold exactly `value` m/s (value < 0 hands control back to SUMO).
     actions: Tuple[Tuple[float, str, str, float, float], ...] = ()
+    graph: Optional[str] = None     # road graph JSON (OSM scenarios); the module uses it only if the run asks for the map
 
 
 def _write(path: str, text: str) -> None:
@@ -58,7 +60,7 @@ def _routes(workdir: str, vehicles, speed_limit: float) -> str:
     for s_ in speeds:
         lines.append(f'  <vType id="car{int(s_)}" vClass="passenger" length="4.5" accel="2.6" decel="4.5" '
                      f'sigma="0" maxSpeed="{s_}" speedFactor="1" speedDev="0"/>')
-    for v in vehicles:
+    for v in sorted(vehicles, key=lambda v: v[2]):    # SUMO needs departures in time order
         vid, edge, depart, s_ = v[:4]
         pos = v[4] if len(v) > 4 else 0
         lines.append(f'  <vehicle id="{vid}" type="car{int(s_)}" depart="{depart}" departSpeed="max" '
@@ -238,6 +240,155 @@ def build_traffic(workdir: str, seed: int = 0, length: float = 2500.0, per_direc
 BUILDERS = {"straight": build_straight, "curve": build_curve, "traffic": build_traffic,
             "events": build_events, "parallel": build_parallel, "same_direction": build_same_direction,
             "overtake": build_overtake, "solo": build_solo, "turnoff": build_turnoff}
+
+
+def _graph_json(workdir: str, ways) -> str:
+    """Write a road graph for a synthetic network. ways: (id, level, oneway, [(x, y), ...]); every way gets its
+    own node ids, so no two ways are connected."""
+    data = {"lat0": 13.0, "lon0": 80.0,
+            "ways": [{"id": wid, "hw": "primary", "oneway": ow, "level": lv, "name": wid,
+                      "nodes": [f"{wid}-{k}" for k in range(len(pts))], "pts": [list(p) for p in pts]}
+                     for wid, lv, ow, pts in ways]}
+    path = os.path.join(workdir, "graph.json")
+    with open(path, "w") as f:
+        json.dump(data, f)
+    return path
+
+
+def build_flyover(workdir: str, separation: float = 14.0, stacked: float = 1.0, map_says_stacked: float = -1.0,
+                  length: float = 1200.0, speed: float = 20.0) -> Scenario:
+    """Synthetic flyover: two opposite-direction roads `separation` m apart in plan. With stacked=1 one is a flyover
+    (level 1) over the other (level 0), so the vehicles can never dazzle each other; with stacked=0 both are on the
+    ground (a divided carriageway), so they can and the module must still dip. The network is the same either way:
+    only the map says which. map_says_stacked >= 0 makes the MAP disagree with the world (a wrong layer tag)."""
+    os.makedirs(workdir, exist_ok=True)
+    _write(os.path.join(workdir, "n.nod.xml"),
+           f'<nodes><node id="A1" x="0" y="0"/><node id="B1" x="{length}" y="0"/>'
+           f'<node id="A2" x="0" y="{separation}"/><node id="B2" x="{length}" y="{separation}"/></nodes>')
+    _write(os.path.join(workdir, "e.edg.xml"),
+           '<edges><edge id="E1" from="A1" to="B1" numLanes="1" speed="30"/>'
+           '<edge id="E2" from="B2" to="A2" numLanes="1" speed="30"/></edges>')
+    net = _netconvert(workdir)
+    routes = _routes(workdir, [("east", "E1", 0, speed), ("west", "E2", 0, speed)], 30)
+    mapped = stacked if map_says_stacked < 0 else map_says_stacked
+    graph = _graph_json(workdir, [("E1", 1 if mapped else 0, True, [(0, 0), (length, 0)]),
+                                  ("E2", 0, True, [(length, separation), (0, separation)])])
+    return Scenario("flyover", net, routes, end_time=length / (2 * speed) + 20.0, graph=graph,
+                    description=f"opposite directions {separation:.0f} m apart, "
+                                f"{'flyover over road' if stacked else 'divided carriageway'}")
+
+
+OSM_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "osm")
+
+
+def _route_shape(net, edges):
+    pts = []
+    for e in edges:
+        pts += [tuple(p) for p in e.getShape()]
+    return pts
+
+
+def _dense(pts, step=2.0):
+    out = []
+    for a, b in zip(pts, pts[1:]):
+        k = max(1, int(math.dist(a, b) / step))
+        out += [(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k) for i in range(k)]
+    return out + [pts[-1]]
+
+
+def _build_osm_pair(workdir: str, name: str, area: str, way_a: str, way_b: str, speed: float,
+                    approach_m: float, desc: str, near_m: float = 25.0) -> Scenario:
+    """Two vehicles on two real OSM ways (one each), timed to meet where the ways are closest.
+    The extract is converted with netconvert; the road graph is written next to it for the map layer."""
+    from . import osmnet
+    os.makedirs(workdir, exist_ok=True)
+    osm = os.path.join(OSM_DIR, area + ".osm")
+    net_path = os.path.join(workdir, "net.net.xml")
+    osmnet.netconvert_osm(osm, net_path)
+    graph_path = os.path.join(workdir, "graph.json")
+    osmnet.write_graph(osmnet.build_graph(osm, net_path), graph_path)
+    net = sumolib.net.readNet(net_path)
+    cands = []
+    for w in (way_a, way_b):
+        fw, bw = osmnet.way_edges(net, w)
+        opts = [osmnet.connected_route(net, e) for e in (fw, bw) if e]
+        if not opts:
+            raise ValueError(f"way {w} has no SUMO edges")
+        cands.append(opts)
+    def heading_at(edges, pt):
+        shape = _dense(_route_shape(net, edges), 4.0)
+        i = min(range(len(shape) - 1), key=lambda k: math.dist(shape[k], pt))
+        return math.degrees(math.atan2(shape[i + 1][0] - shape[i][0], shape[i + 1][1] - shape[i][1])) % 360
+
+    # a two-way road has a route in each direction: use the one that runs against vehicle A
+    routes = [cands[0][0]]
+    da = _dense(_route_shape(net, routes[0]))
+    best = None
+    for opt in cands[1]:
+        db_ = _dense(_route_shape(net, opt))
+        near_ = [(p, min(db_, key=lambda q: math.dist(p, q))) for p in da]
+        near_ = [(p, q) for p, q in near_ if math.dist(p, q) <= near_m]
+        if near_:
+            p, q = near_[len(near_) // 2]
+            diff = abs((heading_at(routes[0], p) - heading_at(opt, q) + 180) % 360 - 180)
+            if best is None or diff > best[0]:
+                best = (diff, opt)
+    if best is None:
+        raise ValueError("the two ways never come within %.0f m of each other" % near_m)
+    routes.append(best[1])
+    db = _dense(_route_shape(net, routes[1]))
+    # meeting point: the middle of the stretch where route A is within `near_m` of route B (not just the single
+    # closest pair, which can be where the two roads merely touch at an end)
+    near = []
+    for p in da:
+        q = min(db, key=lambda q: math.dist(p, q))
+        if math.dist(p, q) <= near_m:
+            near.append((p, q))
+    if not near:
+        raise ValueError("the two ways never come within %.0f m of each other" % near_m)
+    pa, pb = near[len(near) // 2]
+    d = math.dist(pa, pb)
+    trimmed, delay = [], []
+    for edges, pt in zip(routes, (pa, pb)):
+        shape = _dense(_route_shape(net, edges))
+        i = min(range(len(shape)), key=lambda k: math.dist(shape[k], pt))
+        along = sum(math.dist(shape[k], shape[k + 1]) for k in range(i))
+        # drop leading edges that lie more than approach_m before the meeting point
+        run = 0.0
+        start = 0
+        for k, e in enumerate(edges):
+            if along - run - e.getLength() >= approach_m:
+                run += e.getLength()
+                start = k + 1
+            else:
+                break
+        trimmed.append(edges[start:])
+        # travel time to the meeting point, honouring each edge's speed limit
+        t_to, left = 0.0, along - run
+        for e in edges[start:]:
+            seg = min(left, e.getLength())
+            t_to += seg / min(speed, e.getSpeed())
+            left -= seg
+            if left <= 1e-9:
+                break
+        delay.append(t_to)
+    t_meet = max(delay)
+    print(f"[{name}] meeting point: ways {d:.1f} m apart in plan; arrival times {delay[0]:.1f} s / {delay[1]:.1f} s") if os.environ.get("V2V_VERBOSE") else None
+    vehicles = [("a", " ".join(e.getID() for e in trimmed[0]), round(t_meet - delay[0], 1), speed),
+                ("b", " ".join(e.getID() for e in trimmed[1]), round(t_meet - delay[1], 1), speed)]
+    rou = _routes(workdir, vehicles, speed)
+    return Scenario(name, net_path, rou, end_time=t_meet + 25.0, description=desc, graph=graph_path)
+
+
+def build_osm_perungalathur(workdir: str, speed: float = 20.0) -> Scenario:
+    """Real flyover: the Perungalathur Flyover (layer 1) over a tertiary road (layer 0) that passes within
+    about 9 m of it in plan, travelling the opposite way. Close enough in plan to fool geometry."""
+    return _build_osm_pair(workdir, "osm_perungalathur", "gst_vandalur_flyovers", "155486360", "1132700965", speed,
+                           400.0, "OSM Perungalathur: flyover over an opposite-direction road, about 9 m apart in plan",
+                           near_m=15.0)
+
+
+BUILDERS.update({"flyover": build_flyover, "osm_perungalathur": build_osm_perungalathur})
 
 
 def build(name: str, workdir: str, seed: int = 0, **kw) -> Scenario:

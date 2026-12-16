@@ -1,7 +1,7 @@
 """Per-vehicle track bookkeeping (spec 8.1)."""
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from .packet import Packet
 
@@ -24,6 +24,10 @@ class Track:
     reject_streak: int = 0      # consecutive packets rejected as position jumps
     clear_logged: bool = False  # 'track_clear' decision-log event already written for this engagement
     rel_cache: Optional[tuple] = field(default=None, repr=False, compare=False)  # memo of the latest Relative
+    map_state: Any = field(default=None, repr=False, compare=False)   # roadmap.MatchState (continuity), set by the controller
+    map_sep_count: int = 0      # consecutive packets for which the map says 'grade separated from us'
+    map_gated: bool = False     # the map has ruled this vehicle out (flyover over road), pending hysteresis
+    map_gate_logged: bool = False
 
     def reset_engagement(self) -> None:
         self.confirm_count = 0

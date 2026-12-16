@@ -34,6 +34,7 @@ from typing import Any, Dict, List, Optional
 
 from .geometry import OwnState, compute_relative, latlon_to_local
 from .packet import Packet
+from .roadmap import MapMatch, MatchState, RoadGraph
 from .params import Params
 from .tracker import Track, TrackManager
 from .trigger import allowance, dip_range, is_oncoming, trigger_condition
@@ -50,7 +51,7 @@ class State(Enum):
 class Event:
     """One entry of the decision log: what the module decided and why.
 
-    kinds: 'dip', 'track_clear' (one track no longer needs the veto), 'release'
+    kinds: 'dip', 'map_gate' (a vehicle ruled out by the map), 'track_clear' (one track no longer needs the veto), 'release'
     (the beam is actually released, after every track is clear), 'state',
     'override', 'reject'.
     The metrics stage joins these with simulator ground truth.
@@ -79,8 +80,12 @@ class Decision:
 
 
 class BeamController:
-    def __init__(self, params: Optional[Params] = None, own_id: Optional[str] = None):
+    def __init__(self, params: Optional[Params] = None, own_id: Optional[str] = None,
+                 roadmap: Optional[RoadGraph] = None):
         self.p = params or Params()
+        self.roadmap = roadmap                # optional map layer; None = pure geometry
+        self._own_ms = MatchState()
+        self._own_cache: Optional[tuple] = None
         self.own_id = own_id
         self.tracks = TrackManager()
         self.state = State.GATED_OFF
@@ -115,13 +120,43 @@ class BeamController:
             self.events.append(Event(now, "reject", pkt.vehicle_id, {"reason": reason}))
             return
         t = self.tracks.update(pkt, now)
+        if self.roadmap is not None:
+            self._update_map_gate(t, pkt, own, now)
         rel = self._relative(t, own, now)
-        if trigger_condition(rel, self.p):
+        if trigger_condition(rel, self.p) and not t.map_gated:
             t.confirm_count += 1
         else:
             t.confirm_count = 0
         if t.engaged:
             self._update_release(t, rel, now)
+
+    def _own_match(self, own: OwnState) -> Optional[MapMatch]:
+        c = self._own_cache
+        if c is not None and c[0] is own:
+            return c[1]
+        heading = own.heading if own.speed >= self.p.map_min_speed else None   # GPS course is unreliable when slow
+        m = self.roadmap.match(own.lat, own.lon, heading, self._own_ms, self.p)
+        self._own_cache = (own, m)
+        return m
+
+    def _update_map_gate(self, t: Track, pkt: Packet, own: OwnState, now: float) -> None:
+        """Map layer: rule a vehicle out only if the map is SURE it is on another, unconnected level
+        (flyover over road) for map_confirm packets in a row. Doubt means no gating (geometry decides)."""
+        if t.map_state is None:
+            t.map_state = MatchState()
+        heading = pkt.heading if pkt.speed >= self.p.map_min_speed else None
+        other = self.roadmap.match(pkt.lat, pkt.lon, heading, t.map_state, self.p)
+        if self.roadmap.grade_separated(self._own_match(own), other, self.p):
+            t.map_sep_count += 1
+        else:
+            t.map_sep_count = 0
+        was = t.map_gated
+        t.map_gated = t.map_sep_count >= self.p.map_confirm
+        if t.map_gated and not t.map_gate_logged:
+            t.map_gate_logged = True
+            self.events.append(Event(now, "map_gate", t.vehicle_id, {"own_way": self._own_ms.way_id, "other_way": t.map_state.way_id}))
+        if was and not t.map_gated:
+            t.map_gate_logged = False
 
     def _reject_reason(self, pkt: Packet, now: float) -> str:
         """Age, order and plausibility checks (spec 8.1 / 11). '' = accept."""
@@ -314,7 +349,7 @@ class BeamController:
     def _is_triggering(self, t: Track, own: OwnState, now: float) -> bool:
         if now - t.rx_time > self.p.packet_timeout:
             return False
-        if t.confirm_count < self.p.n_confirm:
+        if t.confirm_count < self.p.n_confirm or t.map_gated:
             return False
         return trigger_condition(self._relative(t, own, now), self.p)
 

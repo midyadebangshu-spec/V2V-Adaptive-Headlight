@@ -54,6 +54,16 @@ class Params:
     suspension_adaptive: bool = True   # end the suspension when the encounter that was overridden is over
     suspension_floor_s: float = 5.0    # [P] minimum suspension in adaptive mode (anti-flicker)
 
+    # --- Map layer (spec 7); only used when a road graph is supplied ---
+    map_radius: float = 40.0          # [P] m, ways farther than this are not candidates
+    map_sigma_pos: float = 6.0        # [P] m, position scatter in the match score (GPS error plus map offset)
+    map_sigma_head: float = 25.0      # [P] degrees, heading scatter in the match score
+    map_jump_penalty: float = 6.0     # [P] score added for jumping to a way that is not connected to the last one
+    map_min_margin: float = 3.0       # [P] score gap to the best other-level candidate needed to trust a match
+    map_max_dist: float = 20.0        # [P] m, a match farther than this from its way is not trusted
+    map_min_speed: float = 2.0        # [P] m/s, below this GPS course is not used for matching
+    map_confirm: int = 3              # [P] consecutive packets that must say 'grade separated' before the track is gated
+
     def __post_init__(self):
         if self.d_restore <= self.d_min:
             raise ValueError("d_restore must be larger than d_min (hysteresis)")

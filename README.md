@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/logo.svg" alt="V2V Dipper: a red and a yellow car dipping their beams to each other over a wireless link" width="680"></p>
+<p align="center"><img src="assets/logo.svg" alt="V2V Adaptive Headlight System: a red and a yellow car dipping their beams to each other over a wireless link" width="760"></p>
 
-# V2V Adaptive Headlight Dipper
+# V2V Adaptive Headlight System
 
 A proof of concept for **Road Safety Hackathon 2027 (CoERS, IIT Madras), Theme 1: Safer Speeds on Rural Roads and Highways (night visibility)**.
 
@@ -57,7 +57,7 @@ Tested on Linux with Python 3.12. SUMO is installed from PyPI, so nothing is ins
 ```bash
 python3 -m venv .venv
 ./.venv/bin/pip install -r requirements.txt
-./.venv/bin/python -m pytest -q          # about 110 tests; the SUMO ones take a few minutes
+./.venv/bin/python -m pytest -q          # about 120 tests; the SUMO ones take a few minutes
 ```
 
 ## Run
@@ -71,7 +71,7 @@ python3 -m venv .venv
 # Watch it in the SUMO GUI (needs a display): beams drawn as cones, vehicles coloured by beam state
 ./.venv/bin/python -m sim.run --scenario straight --gui
 
-# All 17 scenarios with pass/fail expectations (about 20 s)
+# All 23 scenarios with pass/fail expectations (about a minute)
 ./.venv/bin/python -m sim.suite
 
 # Glare reduction against the share of equipped vehicles, with confidence intervals (about 10 min)
@@ -100,13 +100,16 @@ Simulation only, placeholder glare model. Details, tables and the assumed glare 
 - **Unequipped vehicles are invisible.** There is no benefit against old cars, two-wheelers, cyclists, pedestrians or tractors.
 - **Spoofing.** A fake but consistent oncoming car forces a dip (lost visibility, never glare). Messages are not signed.
 - **Placeholder glare model.** It is geometric, not photometric. The baseline driver never dips, so reductions are upper bounds.
-- **Not modelled yet:** map errors and OSM matching, hill crests, swerving, fog and rain.
+- **Flyovers need a map, and the map can be wrong.** Position alone cannot tell a flyover from the road under it, so without a map the module dips for a car it cannot dazzle (a false dip, the harmless direction). With a road map from OpenStreetMap it stays quiet, and a map shifted by 15 m is still tolerated (tested in a synthetic layout where the two roads carry opposite one-way traffic). But a wrong layer tag on a real divided road removes the protection, and a real flyover only 8 m from a two-way road is too close for the map to be sure, so the module falls back to geometry and dips.
+- **Not modelled yet:** hill crests, swerving, fog and rain; map-based path distance and curvature.
 
 ## Repository layout
 
 ```
-v2v/         core logic, no SUMO: params, packet, geometry, trigger, tracker, beam_fsm
-sim/         SUMO and TraCI only: scenarios, runner, sensor/channel/driver models, suite, sweep
+v2v/         core logic, no SUMO: params, packet, geometry, trigger, tracker, beam_fsm, roadmap (map matching)
+sim/         SUMO and TraCI only: scenarios, runner, sensor/channel/driver models, suite, sweep, osmnet (OSM to SUMO and road graph)
+tools/       fetch_osm.py: downloads small road extracts
+data/osm/    OpenStreetMap extracts (four sections near Chennai) and SOURCES.md
 analysis/    metrics (glare, encounters, early releases), plots, RESULTS.md generator
 tests/       unit tests for the core (no SUMO) and integration tests (SUMO)
 results/     saved result data and plots used by RESULTS.md
@@ -130,7 +133,7 @@ The proof of concept is OEM-first (new cars, like the ABS mandate path). A retro
 
 ## Roadmap
 
-OEM option on new cars, then pilot fleets, then lighting standards, then a mandate with a retrofit phase for existing cars. Signed messages, camera fallback, photometric glare model with a cited intensity pattern, OSM road matching and a hardware bench test come next. ABS mandate dates, AIS-140 and the UN lighting regulations are **[VERIFY]** before they are cited.
+OEM option on new cars, then pilot fleets, then lighting standards, then a mandate with a retrofit phase for existing cars. Signed messages, camera fallback, photometric glare model with a cited intensity pattern, path-distance and curvature from the map, map-error sweeps on the real extracts, and a hardware bench test come next. ABS mandate dates, AIS-140 and the UN lighting regulations are **[VERIFY]** before they are cited.
 
 ## Demo and pitch
 
@@ -146,4 +149,6 @@ Simulation results are not road results. Numbers marked [P] in the spec and code
 
 ## Licence and data
 
-Licence: to be chosen by the project owner. No OpenStreetMap data is used yet; if it is, the ODbL attribution goes here. SUMO is installed from PyPI under its own licence.
+Licence: to be chosen by the project owner. SUMO is installed from PyPI under its own licence.
+
+**Map data:** contains information from OpenStreetMap, (c) OpenStreetMap contributors, available under the Open Database Licence (https://www.openstreetmap.org/copyright). The extracts in `data/osm/` and the road graphs and networks derived from them carry that licence; whether the ODbL share-alike terms reach our simulation results is **[VERIFY]**. The download log is `data/osm/SOURCES.md`.

@@ -114,6 +114,35 @@ def _loss(r, b):
     return ok, f"glare {_g(r):.1f} s vs {_g(b):.1f} s baseline at the stated loss"
 
 
+def _fly(**kw):
+    args = (("separation", kw.pop("separation", 8.0)), ("stacked", kw.pop("stacked", 1.0)),
+            ("map_says_stacked", kw.pop("says", -1.0)))
+    return {"scenario": "flyover", "scenario_args": args, "use_map": kw.pop("use_map", True), **kw}
+
+
+def _map_removes_false_dip(r, b):
+    ok = r["m"]["overall_dips"] == 0 and r["m"]["early_releases"] == 0
+    return ok, (f"dips {r['m']['overall_dips']}. The glare columns are geometry only and count the flyover pair as "
+                f"glare although neither can see the other, so ignore them for this case")
+
+
+def _geometry_false_dip(r, b):
+    return r["m"]["overall_dips"] >= 1, (f"dips {r['m']['overall_dips']}: with no map the module dips for a vehicle on "
+                                         f"another level (a false dip, the harmless direction)")
+
+
+def _map_wrong_tag(r, b):
+    return r["m"]["overall_dips"] == 0 and _g(b) > 0, (
+        f"dips {r['m']['overall_dips']}, baseline glare {_g(b):.1f} s: the road is a divided carriageway but the map "
+        f"says flyover, so the module trusts the map and does not dip (protection lost)")
+
+
+def _osm_real(r, b):
+    return r["m"]["overall_dips"] >= 1, (
+        f"dips {r['m']['overall_dips']}: the real flyover is only ~8 m from a two-way road in plan, which neither "
+        f"position nor heading can separate, so the map stays unsure and geometry (a false dip) decides")
+
+
 def _ev(kind):
     return {"scenario": "events", "scenario_args": (("kind", kind),)}
 
@@ -142,6 +171,17 @@ CASES: List[Case] = [
          "attacker injects a phantom that never moves"),
     Case("spoof_replay", "expect", {"scenario": "straight", "spoofs": (Spoof("replay", 12.0, 14.0, x=300.0),)}, _replay,
          "old genuine packet replayed"),
+    Case("flyover_map", "expect", _fly(), _map_removes_false_dip,
+         "synthetic flyover over an opposite-direction road, 8 m apart in plan, map available"),
+    Case("flyover_no_map", "limitation", _fly(use_map=False), _geometry_false_dip,
+         "same flyover, no map: geometry cannot see levels"),
+    Case("divided_with_map", "expect", _fly(stacked=0.0), _protects(), "same layout but both roads on the ground: must still dip"),
+    Case("flyover_map_off_10m", "expect", _fly(map_offset_m=10.0), _map_removes_false_dip,
+         "flyover case, the module's map shifted 10 m (map error)"),
+    Case("map_wrong_layer_tag", "limitation", _fly(stacked=0.0, says=1.0), _map_wrong_tag,
+         "map wrongly says one carriageway is a flyover"),
+    Case("osm_flyover_real", "limitation", {"scenario": "osm_perungalathur", "use_map": True}, _osm_real,
+         "real OSM geometry: Perungalathur flyover over a two-way road about 8 m away"),
     Case("spoof_impossible_speed", "expect", {"scenario": "solo", "spoofs": (Spoof("fast", 15.0, 40.0),)}, _rejected,
          "packets claiming 150 m/s"),
 ]

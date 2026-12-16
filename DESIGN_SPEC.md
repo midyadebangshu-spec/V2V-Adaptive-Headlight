@@ -1,4 +1,4 @@
-# V2V Adaptive Headlight Dipper — Design Specification
+# V2V Adaptive Headlight System — Design Specification
 
 Version 0.1 · 15 Dec 2026 · Author: Deb M
 Entry: Road Safety Hackathon 2027 (CoERS, IIT Madras), Theme 1 — Safer Speeds on Rural Roads and Highways (night visibility). Submission closes 20 Dec 2026.
@@ -266,7 +266,7 @@ Backstop: a track diverging without crossing, with range above `max(D_restore, D
 
 **Performance.** One traffic run takes about 5 to 12 s. Changes that made this possible: closed-form vectorised curve prediction, lazy prediction (only computed when the cheap tests pass), a per-step cache of relative geometry in the controller, and TraCI subscriptions (one round trip per step instead of three per vehicle).
 
-**Scenario suite (built): `python -m sim.suite`.** 17 cases, each run with the system and with nobody equipped on the same seed. A case is an *expectation* (the design promises it; FAIL if broken) or a *limitation* (a known failure; the check asserts it still reproduces, so a reported limitation cannot quietly vanish). Result of the last run (after the 16 Dec fixes): 14 expectations PASS, 3 limitations reproduced, no early release anywhere. Glare is victim-seconds within an assumed 200 m range (placeholder).
+**Scenario suite (built): `python -m sim.suite`.** 23 cases (17 on 16 Dec, 6 map cases added 16 Dec), each run with the system and with nobody equipped on the same seed. A case is an *expectation* (the design promises it; FAIL if broken) or a *limitation* (a known failure; the check asserts it still reproduces, so a reported limitation cannot quietly vanish). Result of the last run (after the 16 Dec fixes): 17 expectations PASS, 6 limitations reproduced, no early release anywhere. Glare is victim-seconds within an assumed 200 m range (placeholder).
 
 | Case | Result | Notes |
 |---|---|---|
@@ -296,7 +296,22 @@ Consequences, for the report and the open items: (1) slow and standoff encounter
 
 Reading: a fixed 60 s suspension halves the glare benefit for this driver, because the system is off when the next vehicle arrives (the limitation in section 18). The adaptive rule keeps 93 % of the benefit and the same low-beam time saved as a fixed 10 s suspension; the two are not statistically distinguishable here (confidence intervals overlap), so do not claim adaptive beats a short fixed time. **What this sweep cannot show:** all its overrides are made with nobody oncoming, so the adaptive rule's main purpose (staying off through the one overridden encounter) is not exercised; that is covered only by unit tests (`tests/test_slow_and_suspension.py`). The 1 s patience is a placeholder, not a measured human. The "glare from overridden sources" figure in the JSON is at a 400 m range, unlike the 200 m glare column.
 
-**Not yet built:** OSM scenarios and map-error model, hill crest, swerve, junction with the real OSM map.
+**Map layer, level 1 (built 16 Dec).** `data/osm/` holds four road-only extracts near Chennai (`tools/fetch_osm.py`, logged in `SOURCES.md`). `sim/osmnet.py` turns an extract into a SUMO network (netconvert, left-hand traffic) and into a plain JSON road graph in the same metre coordinates (a projection checked against SUMO's junctions to 1 cm). `v2v/roadmap.py` (no SUMO) holds the graph, a stateful matcher and the grade-separation test; `BeamController(roadmap=...)` uses it only to rule out a vehicle that the map is confident is on another, unconnected level (flyover over road), after `map_confirm` packets in a row. Nothing else changes: doubt, no map, no way nearby or an unmatched heading all leave the geometric rule in charge, and the map can only remove a dip, never add one. Levels come from the OSM `layer` tag, else `bridge` (+1) or `tunnel` (-1) **[VERIFY: heuristic; rural Indian data often lacks layers]**.
+
+How the matcher decides: score = (distance / `map_sigma_pos`)^2 + (heading difference / `map_sigma_head`)^2 per way, plus `map_jump_penalty` for a way not connected to the last one (continuity). Confidence is the score gap to the best way on a *different* level, computed WITHOUT the continuity penalty so a wrong, sticky match cannot look certain. One-way roads are separated by heading even when they are a few metres apart; a two-way road under a flyover is not.
+
+| Case (suite) | Result | What it shows |
+|---|---|---|
+| `flyover_map` | PASS | synthetic flyover 8 m from an opposite-direction road: no dip with the map |
+| `flyover_no_map` | LIMITATION | the same layout without a map: false dip (harmless direction) |
+| `divided_with_map` | PASS | same layout, both roads on the ground: still dips |
+| `flyover_map_off_10m` | PASS | the module's map shifted 10 m: still no false dip. A sweep (4 seeds) held to a 15 m shift; at 25 m (larger than the road spacing) it gated erratically or fell back to dipping |
+| `map_wrong_layer_tag` | LIMITATION | a divided carriageway tagged as a flyover: the module trusts the map and does not dip. **This is the dangerous failure** |
+| `osm_flyover_real` | LIMITATION | the real Perungalathur flyover about 8 m from a two-way road: map unsure, geometry dips |
+
+Honest limits of these results: the synthetic cases use one-way roads, which is why heading separates them at 5 to 18 m; the only real stacked pair that could be driven with a proper approach is the two-way case, where it does not work. Searching the other stacked pairs in the Vandalur extract, most are 20 m or more apart in plan (outside the geometric rule anyway) or start next to the crossing so a vehicle has no approach. The glare columns for the flyover cases count the stacked pair as glare (the metric knows nothing about levels), so ignore them there. A wrong layer tag is the map's version of a spoof and has no mitigation yet; the altitude idea (barometric or GNSS height) is the natural cross-check and is roadmap.
+
+**Not yet built:** hill crest, swerve, map-based path distance and curvature (level 2), a map-error sweep over the real extracts (level 3), heading from the map at standstill.
 
 **Sensor and channel models (all parameterised and seeded):**
 - **GPS:** position noise a few metres; course error larger at low speed.
@@ -369,7 +384,8 @@ Each scenario is run with and without the system, and across GPS-noise, packet-l
 | `hold_time` | 1–2 s |
 | `packet_timeout` | to set |
 | `max_extrapolate` | to set |
-| `map_conf_min` | to set |
+| `map_conf_min` | replaced by `map_min_margin` 3 and `map_max_dist` 20 m (score units / metres) [P] |
+| `map_radius`, `map_sigma_pos`, `map_sigma_head`, `map_jump_penalty`, `map_confirm`, `map_min_speed` | 40 m, 6 m, 25 deg, 6, 3 packets, 2 m/s [P] |
 | Suspension | 60 s (swept) |
 | `v_hyst`, `light_hyst` | 2 m/s, 20 % |
 | `irrelevant_hold` | 3 s |
@@ -407,7 +423,7 @@ If time is short, cut in this order: hardware bench test, DEM terrain detail, sp
 
 - Both vehicles need the module; benefit grows with penetration. No benefit for unequipped vehicles, two-wheelers, cyclists, pedestrians, tractors.
 - GPS position error of a few metres: enough for ≥ 100 m dip distances, not lane-level decisions.
-- OSM quality varies on rural Indian roads; DEM is coarse.
+- OSM quality varies on rural Indian roads; DEM is coarse. A wrong or missing `layer`/`bridge` tag either leaves a false dip (missing) or removes a needed dip (wrong); the second is the dangerous one (suite case `map_wrong_layer_tag`).
 - Simulation is not the road: real GPS, radio and optics behaviour needs hardware testing.
 - Glare metric is a modelled proxy.
 - The curve prediction assumes constant speed and yaw rate; a road that changes curvature inside the prediction horizon, or noisy yaw-rate data, will degrade it. Tested only on circular arcs with perfect yaw rate.
@@ -426,6 +442,7 @@ If time is short, cut in this order: hardware bench test, DEM terrain detail, sp
 - [ ] Fix the override gesture (HMI)
 - [ ] Decide: on suspension expiry mid-encounter, dip immediately or wait for the encounter to end
 - [ ] Tune `suspension_floor_s` and `d_min` (150 m) and check the real-driver override behaviour (no source yet)
+- [ ] Map: decide the mitigation for a wrong layer tag (altitude cross-check is roadmap); verify the bridge/tunnel level heuristic against Indian OSM practice; ODbL share-alike scope for results [VERIFY]
 - [ ] Hardware note: GPS course at standstill is unreliable; the standoff fix needs a held heading or compass on the real module
 - [ ] Decide whether to add a speed-versus-displacement consistency check against static phantoms (risk of false rejects under GPS noise, not yet evaluated)
 - [ ] Tune all [P] parameters in simulation
