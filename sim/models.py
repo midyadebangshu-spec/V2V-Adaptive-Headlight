@@ -67,6 +67,49 @@ class VehicleSensors:
         return nx, ny, nh, ns, nyaw
 
 
+# ------------------------------------------------------- level sensors
+@dataclass(frozen=True)
+class LevelSensorConfig:
+    """Barometer and vertical antenna pair. ALL numbers are placeholders [P], chosen to ask 'how much error can
+    the level gate tolerate', not measured from hardware. No radio propagation is modelled."""
+    baro: bool = False                # every equipped module carries a barometer (and broadcasts its height)
+    aoa: bool = False                 # every equipped module has a vertical antenna pair
+    baro_offset_sigma_m: float = 1.5  # [P] per-unit sensor offset, 1 sigma (not removed by the module)
+    baro_drift_sigma_m: float = 0.5   # [P] slow drift (pressure change, air flow, HVAC), 1 sigma
+    baro_drift_tau_s: float = 120.0   # [P]
+    baro_white_m: float = 0.2         # [P]
+    aoa_multipath_sigma_deg: float = 2.0   # [P] slow angle error from road and body reflections, 1 sigma
+    aoa_multipath_tau_s: float = 5.0       # [P]
+    aoa_pitch_sigma_deg: float = 0.5       # [P] residual body pitch after IMU compensation
+    aoa_pitch_tau_s: float = 2.0           # [P]
+    aoa_white_deg: float = 1.0             # [P] per-measurement noise
+    baro_extra_offset_m: float = 0.0       # test knob: add this to EVERY unit's offset (a common bias is harmless;
+    baro_bad_fraction: float = 0.0         # test knob: this share of units get an extra 'bad_offset_m'
+    baro_bad_offset_m: float = 10.0        # [P] a faulty barometer
+
+
+class LevelSensors:
+    """One vehicle's barometer and antenna-angle measurement errors."""
+
+    def __init__(self, rng: random.Random, cfg: LevelSensorConfig, dt: float):
+        self.rng, self.cfg = rng, cfg
+        self.offset = rng.gauss(0.0, cfg.baro_offset_sigma_m) + cfg.baro_extra_offset_m
+        if rng.random() < cfg.baro_bad_fraction:
+            self.offset += cfg.baro_bad_offset_m
+        self.drift = AR1Noise(rng, cfg.baro_drift_sigma_m, cfg.baro_drift_tau_s, dt)
+        self.multipath = AR1Noise(rng, cfg.aoa_multipath_sigma_deg, cfg.aoa_multipath_tau_s, dt)
+        self.pitch = AR1Noise(rng, cfg.aoa_pitch_sigma_deg, cfg.aoa_pitch_tau_s, dt)
+        self._t_drift = None
+
+    def baro_height(self, true_height_m: float) -> float:
+        return true_height_m + self.offset + self.drift.step() + self.rng.gauss(0.0, self.cfg.baro_white_m)
+
+    def aoa_deg(self, true_dz_m: float, ground_range_m: float) -> float:
+        """Measured elevation angle of a signal from a transmitter true_dz_m above (+) or below (-) us."""
+        true = math.degrees(math.atan2(true_dz_m, max(ground_range_m, 1e-6)))
+        return true + self.multipath.step() + self.pitch.step() + self.rng.gauss(0.0, self.cfg.aoa_white_deg)
+
+
 # ----------------------------------------------------------------- channel
 @dataclass(frozen=True)
 class ChannelConfig:

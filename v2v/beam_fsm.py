@@ -35,6 +35,7 @@ from typing import Any, Dict, List, Optional
 from .geometry import OwnState, compute_relative, latlon_to_local
 from .packet import Packet
 from .roadmap import MapMatch, MatchState, RoadGraph
+from . import levelgate
 from .params import Params
 from .tracker import Track, TrackManager
 from .trigger import allowance, dip_range, is_oncoming, trigger_condition
@@ -111,7 +112,9 @@ class BeamController:
         t.rel_cache = (t.packet, own, now, rel)
         return rel
 
-    def on_packet(self, pkt: Packet, own: OwnState, now: float) -> None:
+    def on_packet(self, pkt: Packet, own: OwnState, now: float, aoa_deg: Optional[float] = None) -> None:
+        """aoa_deg: elevation angle of this packet's signal as measured by the module's vertical antenna pair
+        (None = no such sensor)."""
         if pkt.vehicle_id == self.own_id:
             return
         reason = self._reject_reason(pkt, now)
@@ -121,7 +124,7 @@ class BeamController:
             return
         t = self.tracks.update(pkt, now)
         if self.roadmap is not None:
-            self._update_map_gate(t, pkt, own, now)
+            self._update_map_gate(t, pkt, own, now, aoa_deg)
         rel = self._relative(t, own, now)
         if trigger_condition(rel, self.p) and not t.map_gated:
             t.confirm_count += 1
@@ -139,22 +142,30 @@ class BeamController:
         self._own_cache = (own, m)
         return m
 
-    def _update_map_gate(self, t: Track, pkt: Packet, own: OwnState, now: float) -> None:
+    def _update_map_gate(self, t: Track, pkt: Packet, own: OwnState, now: float, aoa_deg: Optional[float] = None) -> None:
         """Map layer: rule a vehicle out only if the map is SURE it is on another, unconnected level
         (flyover over road) for map_confirm packets in a row. Doubt means no gating (geometry decides)."""
         if t.map_state is None:
             t.map_state = MatchState()
         heading = pkt.heading if pkt.speed >= self.p.map_min_speed else None
         other = self.roadmap.match(pkt.lat, pkt.lon, heading, t.map_state, self.p)
-        if self.roadmap.grade_separated(self._own_match(own), other, self.p):
+        map_sep = self.roadmap.grade_separated(self._own_match(own), other, self.p)
+        if t.level_state is None:
+            t.level_state = levelgate.LevelState()
+        rel = self._relative(t, own, now)
+        verdict = levelgate.update(t.level_state, self.p, own.baro_m, pkt.elevation_m, aoa_deg, rel.range)
+        if levelgate.gate_allows(map_sep, verdict, self.p, own.baro_m is not None or aoa_deg is not None):
             t.map_sep_count += 1
         else:
             t.map_sep_count = 0
+        if map_sep and verdict.physical != levelgate.SEPARATED and t.map_sep_count == 0:
+            self.stats["level_disagree"] += 1     # the map said 'other level' but the sensors did not confirm: geometry decides
         was = t.map_gated
         t.map_gated = t.map_sep_count >= self.p.map_confirm
         if t.map_gated and not t.map_gate_logged:
             t.map_gate_logged = True
-            self.events.append(Event(now, "map_gate", t.vehicle_id, {"own_way": self._own_ms.way_id, "other_way": t.map_state.way_id}))
+            self.events.append(Event(now, "map_gate", t.vehicle_id, {"own_way": self._own_ms.way_id, "other_way": t.map_state.way_id,
+                                                                  "baro": verdict.baro, "aoa": verdict.aoa, "dh_baro": verdict.dh_baro, "dh_aoa": verdict.dh_aoa}))
         if was and not t.map_gated:
             t.map_gate_logged = False
 

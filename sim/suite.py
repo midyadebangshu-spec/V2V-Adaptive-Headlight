@@ -18,8 +18,9 @@ from dataclasses import dataclass, replace
 from typing import Callable, Dict, List, Optional, Tuple
 
 from analysis.metrics import summarize
-from sim.models import ChannelConfig, DriverConfig, Spoof
+from sim.models import ChannelConfig, DriverConfig, LevelSensorConfig, Spoof
 from sim.runner import SimConfig, run
+from v2v.params import Params
 from sim.sweep import mean_ci, _fmt
 
 G = 200.0   # glare range used in the suite table [P]
@@ -115,26 +116,40 @@ def _loss(r, b):
 
 
 def _fly(**kw):
+    sensors = kw.pop("sensors", None)       # None = map only; else ('baro',), ('aoa',) or both
+    sigma = kw.pop("sigma", 0.0)             # barometer per-unit offset, 1 sigma, m
     args = (("separation", kw.pop("separation", 8.0)), ("stacked", kw.pop("stacked", 1.0)),
             ("map_says_stacked", kw.pop("says", -1.0)))
-    return {"scenario": "flyover", "scenario_args": args, "use_map": kw.pop("use_map", True), **kw}
+    cfg = {"scenario": "flyover", "scenario_args": args, "use_map": kw.pop("use_map", True), **kw}
+    if sensors is None:
+        cfg["params"] = Params(level_require_physical=False)      # the map alone may gate
+    else:
+        cfg["levels"] = LevelSensorConfig(baro="baro" in sensors, aoa="aoa" in sensors, baro_offset_sigma_m=sigma)
+    return cfg
 
 
 def _map_removes_false_dip(r, b):
     ok = r["m"]["overall_dips"] == 0 and r["m"]["early_releases"] == 0
-    return ok, (f"dips {r['m']['overall_dips']}. The glare columns are geometry only and count the flyover pair as "
-                f"glare although neither can see the other, so ignore them for this case")
+    return ok, (f"dips {r['m']['overall_dips']}, unjustified veto {r['m']['veto_unjustified_s']:.1f} s (the pair is on "
+                f"different levels, so no glare is counted and any dip is a false one)")
 
 
 def _geometry_false_dip(r, b):
-    return r["m"]["overall_dips"] >= 1, (f"dips {r['m']['overall_dips']}: with no map the module dips for a vehicle on "
-                                         f"another level (a false dip, the harmless direction)")
+    return r["m"]["overall_dips"] >= 1, (f"dips {r['m']['overall_dips']}, unjustified veto {r['m']['veto_unjustified_s']:.1f} s: with no map the module "
+                                         f"dips for a vehicle on another level (a false dip, the harmless direction)")
 
 
 def _map_wrong_tag(r, b):
     return r["m"]["overall_dips"] == 0 and _g(b) > 0, (
         f"dips {r['m']['overall_dips']}, baseline glare {_g(b):.1f} s: the road is a divided carriageway but the map "
         f"says flyover, so the module trusts the map and does not dip (protection lost)")
+
+
+def _wrong_tag_gated(r, b):
+    ok = r["m"]["overall_dips"] >= 2 and r["m"]["early_releases"] == 0 and _g(r) < 0.8 * _g(b)
+    return ok, (f"dips {r['m']['overall_dips']}, glare {_g(r):.1f} s vs {_g(b):.1f} s baseline: the dip is KEPT but late. "
+                f"The antenna angle that overturns the wrong map only works inside 150 m and needs a few packets, "
+                f"so the module dips at about 124 m instead of 200 m (one seed, measured), later than with a correct map but still beyond the 100 m the metric requires")
 
 
 def _osm_real(r, b):
@@ -171,17 +186,23 @@ CASES: List[Case] = [
          "attacker injects a phantom that never moves"),
     Case("spoof_replay", "expect", {"scenario": "straight", "spoofs": (Spoof("replay", 12.0, 14.0, x=300.0),)}, _replay,
          "old genuine packet replayed"),
-    Case("flyover_map", "expect", _fly(), _map_removes_false_dip,
-         "synthetic flyover over an opposite-direction road, 8 m apart in plan, map available"),
+    Case("flyover_map_only", "expect", _fly(), _map_removes_false_dip,
+         "synthetic flyover over an opposite-direction road, 8 m apart in plan, map alone decides"),
     Case("flyover_no_map", "limitation", _fly(use_map=False), _geometry_false_dip,
          "same flyover, no map: geometry cannot see levels"),
-    Case("divided_with_map", "expect", _fly(stacked=0.0), _protects(), "same layout but both roads on the ground: must still dip"),
-    Case("flyover_map_off_10m", "expect", _fly(map_offset_m=10.0), _map_removes_false_dip,
-         "flyover case, the module's map shifted 10 m (map error)"),
-    Case("map_wrong_layer_tag", "limitation", _fly(stacked=0.0, says=1.0), _map_wrong_tag,
-         "map wrongly says one carriageway is a flyover"),
-    Case("osm_flyover_real", "limitation", {"scenario": "osm_perungalathur", "use_map": True}, _osm_real,
-         "real OSM geometry: Perungalathur flyover over a two-way road about 8 m away"),
+    Case("divided_with_map", "expect", _fly(stacked=0.0, sensors=("baro", "aoa")), _protects(),
+         "same layout, both roads on the ground, map and sensors available: must still dip"),
+    Case("flyover_level_gate", "expect", _fly(sensors=("baro", "aoa")), _map_removes_false_dip,
+         "flyover, map + barometer + antenna angle, barometer offset 0 (see the sweep for offset 1.5 m)"),
+    Case("flyover_map_off_10m", "expect", _fly(map_offset_m=10.0, sensors=("baro", "aoa")), _map_removes_false_dip,
+         "flyover, the module's map shifted 10 m (map error), map + sensors"),
+    Case("map_wrong_tag_map_only", "limitation", _fly(stacked=0.0, says=1.0), _map_wrong_tag,
+         "map wrongly says one carriageway is a flyover, map alone may gate: protection lost"),
+    Case("map_wrong_tag_gated", "expect", _fly(stacked=0.0, says=1.0, sensors=("baro", "aoa"), sigma=1.5), _wrong_tag_gated,
+         "same wrong tag, map + barometer + antenna angle must agree: the dip is kept, late"),
+    Case("osm_flyover_real", "limitation", {"scenario": "osm_perungalathur", "use_map": True,
+                                            "levels": LevelSensorConfig(baro=True, aoa=True, baro_offset_sigma_m=0.0)}, _osm_real,
+         "real OSM geometry: Perungalathur flyover over a two-way road about 8 m away, with sensors"),
     Case("spoof_impossible_speed", "expect", {"scenario": "solo", "spoofs": (Spoof("fast", 15.0, 40.0),)}, _rejected,
          "packets claiming 150 m/s"),
 ]

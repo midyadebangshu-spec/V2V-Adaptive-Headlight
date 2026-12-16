@@ -105,6 +105,21 @@ def override_section(d) -> str:
     return "\n".join(lines)
 
 
+def level_section(d, dbad) -> str:
+    def block(dd, title):
+        lines = [f"**{title}**", "", "| Sensors | Barometer offset sd | Runs | False dip removed (true flyover) | Dip MISSED (wrong layer tag) |",
+                 "|---|---|---|---|---|"]
+        for t in dd["table"]:
+            sg = "-" if t["offset_sigma_m"] is None else f"{t['offset_sigma_m']:.1f} m"
+            a, b = t["false_dip_removed_ci"], t["missed_dip_ci"]
+            lines.append(f"| {t['set']} | {sg} | {t['runs']} | {100 * t['false_dip_removed']:.0f} % ({100 * a[0]:.0f}-{100 * a[1]:.0f}) | "
+                         f"{100 * t['missed_dip']:.0f} % ({100 * b[0]:.0f}-{100 * b[1]:.0f}) |")
+        return "\n".join(lines)
+    return (block(d, "All barometers healthy") + "\n\n" + block(dbad, "30 % of barometers faulty (+10 m)") + "\n\n"
+            "Percentages are shares of 20 seeded runs, with 95 % Wilson intervals in brackets; with 20 runs an observed 0 % "
+            "only rules out rates above about 16 %.")
+
+
 def params_section() -> str:
     p = Params()
     keep = ["t_dip", "d_min", "radio_range", "n_confirm", "theta_onc", "lat_max", "v_close_min", "v_min", "gap_needed",
@@ -147,29 +162,39 @@ The roadmap options are a mandate (the ABS analogy) or a camera fallback for une
 
 {override}
 
-## 4. Parameters used
+## 4. Level gate sweep (flyover over road)
+
+Does the combined map + barometer + antenna-angle rule remove false dips at flyovers without removing real ones? Layout: a flyover over an opposite-direction road, 8 m apart in plan. In the **true flyover** runs the map is right and success is *no dip*. In the **wrong layer tag** runs the road is really a divided carriageway but the map says flyover, and a *missing* dip is the harmful error. "Map only" is the old behaviour. **Every sensor error is a placeholder [P]**; the table shows how much error the rule tolerates, not what real hardware achieves, and no radio propagation is modelled.
+
+{level}
+
+Reading: the map alone removes every false dip but also loses protection every time the tag is wrong. A barometer confirms most flyovers, but a per-unit offset of a few metres and faulty units let wrong tags through (15 % at 1.5 m offset, 55 % at 3 m). Adding the antenna angle as a veto brought the missed-dip rate to 0 of 20 in every configuration, including 30 % faulty barometers, at the cost of confirming fewer true flyovers (50 to 65 %), because a noisy angle often says "level". The antenna angle alone never confirms a flyover. The angle also only works inside 150 m, so when it overturns a wrong map the dip comes late: about 124 m instead of 200 m in the one seed measured (suite case `map_wrong_tag_gated`: 3.6 s of glare against 8.6 s with no system, still above the 100 m the metric requires).
+
+## 5. Parameters used
 
 All values are placeholders [P] (the radio range and timing figures are untuned assumptions):
 
 {params}
 
-## 5. Known limitations of these results
+## 6. Known limitations of these results
 
 - Simulation only; the sensor, channel and driver models are simple (correlated GPS noise, distance-based packet loss, fixed latency).
-- No map-error model yet: the trigger uses geometry only, so wrong or missing road data (OSM) is not tested.
+- Map errors are tested on one synthetic flyover layout and one real OSM flyover, not across the real extracts; the barometer and antenna-angle errors are placeholders with no radio propagation model.
 - The standoff fix needs a held heading or a compass on real hardware, since GPS course is unreliable at a standstill.
 - Spoofing: a kinematically consistent fake car forces a dip (visibility cost, never glare); signed messages are future work.
 - No hill-crest, swerve or fog/rain scenarios. Straight-road noise tests used independent Gaussian noise; real GPS error is correlated.
 - The traffic scenario is one synthetic two-way road with 24 vehicles; it is not a measured Indian highway.
 
-## 6. Reproduce
+## 7. Reproduce
 
 ```bash
 ./.venv/bin/python -m sim.sweep --seeds 10 --workers 3 --out output/penetration      # about 10 minutes
 ./.venv/bin/python -m sim.suite                                                       # about 20 seconds
 ./.venv/bin/python -m sim.suite --override-sweep --seeds 8 --workers 3               # about 20 minutes
+./.venv/bin/python -m sim.levelsweep --seeds 20 --out output/level_sweep.json              # about 3 minutes
+./.venv/bin/python -m sim.levelsweep --seeds 20 --bad 0.3 --out output/level_sweep_bad.json
 ./.venv/bin/python -m sim.run --scenario straight --compare --plot results/straight.png
-cp output/penetration.json output/suite.json output/suite_override.json results/data/
+cp output/penetration.json output/suite.json output/suite_override.json output/level_sweep.json output/level_sweep_bad.json results/data/
 ./.venv/bin/python -m analysis.make_results
 ```
 """
@@ -179,8 +204,9 @@ def main():
     pen = json.load(open(f"{DATA}/penetration.json"))
     suite = json.load(open(f"{DATA}/suite.json"))
     ovr = json.load(open(f"{DATA}/suite_override.json"))
+    lev, levbad = json.load(open(f"{DATA}/level_sweep.json")), json.load(open(f"{DATA}/level_sweep_bad.json"))
     text = TEMPLATE.format(commit=_commit(), penetration=penetration_section(pen), suite=suite_section(suite),
-                           override=override_section(ovr), params=params_section())
+                           override=override_section(ovr), params=params_section(), level=level_section(lev, levbad))
     with open("RESULTS.md", "w") as f:
         f.write(text)
     print("wrote RESULTS.md")

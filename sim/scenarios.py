@@ -29,6 +29,7 @@ class Scenario:
     # kind 'slow': change speed to `value` smoothly over `duration` s (works up or down);
     # kind 'speed': hold exactly `value` m/s (value < 0 hands control back to SUMO).
     actions: Tuple[Tuple[float, str, str, float, float], ...] = ()
+    edge_levels: Optional[dict] = None   # TRUE vertical level of each SUMO edge (0 = ground); vehicles on unlisted edges are at 0
     graph: Optional[str] = None     # road graph JSON (OSM scenarios); the module uses it only if the run asks for the map
 
 
@@ -274,6 +275,7 @@ def build_flyover(workdir: str, separation: float = 14.0, stacked: float = 1.0, 
     graph = _graph_json(workdir, [("E1", 1 if mapped else 0, True, [(0, 0), (length, 0)]),
                                   ("E2", 0, True, [(length, separation), (0, separation)])])
     return Scenario("flyover", net, routes, end_time=length / (2 * speed) + 20.0, graph=graph,
+                    edge_levels={"E1": 1 if stacked else 0, "E2": 0},
                     description=f"opposite directions {separation:.0f} m apart, "
                                 f"{'flyover over road' if stacked else 'divided carriageway'}")
 
@@ -306,7 +308,9 @@ def _build_osm_pair(workdir: str, name: str, area: str, way_a: str, way_b: str, 
     net_path = os.path.join(workdir, "net.net.xml")
     osmnet.netconvert_osm(osm, net_path)
     graph_path = os.path.join(workdir, "graph.json")
-    osmnet.write_graph(osmnet.build_graph(osm, net_path), graph_path)
+    gdata = osmnet.build_graph(osm, net_path)
+    osmnet.write_graph(gdata, graph_path)
+    way_level = {w["id"]: w["level"] for w in gdata["ways"]}
     net = sumolib.net.readNet(net_path)
     cands = []
     for w in (way_a, way_b):
@@ -377,7 +381,14 @@ def _build_osm_pair(workdir: str, name: str, area: str, way_a: str, way_b: str, 
     vehicles = [("a", " ".join(e.getID() for e in trimmed[0]), round(t_meet - delay[0], 1), speed),
                 ("b", " ".join(e.getID() for e in trimmed[1]), round(t_meet - delay[1], 1), speed)]
     rou = _routes(workdir, vehicles, speed)
-    return Scenario(name, net_path, rou, end_time=t_meet + 25.0, description=desc, graph=graph_path)
+    import re
+    edge_levels = {}
+    for e in net.getEdges():
+        m = re.match(r"^-?(\d+)", e.getID())
+        if m and m.group(1) in way_level:
+            edge_levels[e.getID()] = way_level[m.group(1)]
+    return Scenario(name, net_path, rou, end_time=t_meet + 25.0, description=desc, graph=graph_path,
+                    edge_levels=edge_levels)
 
 
 def build_osm_perungalathur(workdir: str, speed: float = 20.0) -> Scenario:

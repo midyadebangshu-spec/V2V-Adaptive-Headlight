@@ -71,3 +71,21 @@ def test_unjustified_veto_counted_when_no_oncoming_vehicle_is_ahead():
         t = round(k * 0.1, 6)
         tr.rows.append(Row(t, "solo", 20.0 * t, 0.0, 90.0, 20.0, False, "dipped", True))
     assert summarize(tr)["veto_unjustified_s"] == pytest.approx(5.0)
+
+
+def test_vehicles_on_different_levels_have_no_glare_and_are_not_an_encounter():
+    """A flyover over a road: high beams pointing at each other 7 m apart in height are not glare."""
+    from analysis.metrics import summarize
+    from sim.runner import Row, SimConfig, Trace
+    tr = Trace(SimConfig())
+    for k in range(200):
+        t = round(k * 0.1, 1)
+        tr.rows.append(Row(t, "a", -100 + 10 * t, 0.0, 90.0, 10.0, True, "plain", False, 7.0))
+        tr.rows.append(Row(t, "b", 100 - 10 * t, 8.0, 270.0, 10.0, True, "plain", False, 0.0))
+    m = summarize(tr)
+    assert m["glare_exposure_s"] == 0.0 and m["encounters"] == 0
+    tr2 = Trace(SimConfig())
+    for r in tr.rows:
+        tr2.rows.append(Row(r.t, r.vid, r.x, r.y, r.heading, r.speed, r.beam_high, r.state, r.equipped, 0.0))
+    m2 = summarize(tr2)
+    assert m2["glare_exposure_s"] > 0 and m2["encounters"] == 1       # same geometry on one level does count

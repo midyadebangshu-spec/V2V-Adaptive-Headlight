@@ -28,6 +28,7 @@ class OwnState:
     speed: float            # m/s, vehicle (wheel) speed or GPS fallback
     heading: float          # degrees clockwise from north
     yaw_rate: float = 0.0   # deg/s
+    baro_m: Optional[float] = None   # barometric height, m (own sensor; per-unit offset not removed), None = no barometer
 
 
 @dataclass(frozen=True)

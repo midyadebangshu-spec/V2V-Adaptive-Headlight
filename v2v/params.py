@@ -62,6 +62,13 @@ class Params:
     map_min_margin: float = 3.0       # [P] score gap to the best other-level candidate needed to trust a match
     map_max_dist: float = 20.0        # [P] m, a match farther than this from its way is not trusted
     map_min_speed: float = 2.0        # [P] m/s, below this GPS course is not used for matching
+    # --- Level gate (spec 7.1): map AND physical sensors must agree before a vehicle is ruled out as 'another level' ---
+    level_require_physical: bool = True   # False = the map alone may gate (leaves the wrong-layer-tag failure open)
+    level_sep_m: float = 4.0          # [P] smoothed height difference at or above this counts as 'separated'
+    level_same_m: float = 2.0         # [P] at or below this counts as 'same level'; in between = unsure
+    level_window: int = 10            # [P] packets averaged (median) per source
+    level_min_samples: int = 5        # [P] a source says nothing until it has this many samples
+    level_aoa_max_range_m: float = 150.0  # [P] the antenna angle is only used inside this range (height error grows with range)
     map_confirm: int = 3              # [P] consecutive packets that must say 'grade separated' before the track is gated
 
     def __post_init__(self):

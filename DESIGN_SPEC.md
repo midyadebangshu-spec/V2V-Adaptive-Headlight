@@ -309,7 +309,13 @@ How the matcher decides: score = (distance / `map_sigma_pos`)^2 + (heading diffe
 | `map_wrong_layer_tag` | LIMITATION | a divided carriageway tagged as a flyover: the module trusts the map and does not dip. **This is the dangerous failure** |
 | `osm_flyover_real` | LIMITATION | the real Perungalathur flyover about 8 m from a two-way road: map unsure, geometry dips |
 
-Honest limits of these results: the synthetic cases use one-way roads, which is why heading separates them at 5 to 18 m; the only real stacked pair that could be driven with a proper approach is the two-way case, where it does not work. Searching the other stacked pairs in the Vandalur extract, most are 20 m or more apart in plan (outside the geometric rule anyway) or start next to the crossing so a vehicle has no approach. The glare columns for the flyover cases count the stacked pair as glare (the metric knows nothing about levels), so ignore them there. A wrong layer tag is the map's version of a spoof and has no mitigation yet; the altitude idea (barometric or GNSS height) is the natural cross-check and is roadmap.
+Honest limits of these results: the synthetic cases use one-way roads, which is why heading separates them at 5 to 18 m; the only real stacked pair that could be driven with a proper approach is the two-way case, where it does not work. Searching the other stacked pairs in the Vandalur extract, most are 20 m or more apart in plan (outside the geometric rule anyway) or start next to the crossing so a vehicle has no approach. A wrong layer tag is the map's version of a spoof; the combined level gate below is the mitigation.
+
+**Combined level gate (built 16 Dec).** A vehicle is ruled out as being on another level only if the MAP says it is grade-separated AND at least one PHYSICAL source confirms it, and no source says 'same level' (`v2v/levelgate.py`, `level_require_physical`, default on). Physical sources, both optional: (1) a barometric height carried in the existing `Packet.elevation_m` field (own reading subtracted; per-unit offsets are not removed); (2) the elevation angle of the incoming signal from a vertically spaced antenna pair (phase difference over a spacing of about half a wavelength; height difference = ground range x tan(angle), used only inside `level_aoa_max_range_m`, 150 m [P]). Each source takes the median of its last `level_window` samples and answers separated (>= `level_sep_m`, 4 m [P]), level (<= `level_same_m`, 2 m [P]) or unknown. Any 'level' vote blocks the gate; two sources that disagree on above/below do not confirm. Doubt always resolves to the geometric rule (a dip). Without the physical sources the module does not trust the map alone (set `level_require_physical=False` to allow it). The map-only mode is kept for the comparison.
+
+Simulated sensors (`sim/models.py`, all errors placeholders [P], no radio propagation): barometer = true height + per-unit offset + AR(1) drift + noise; angle = true angle + AR(1) 'multipath' error + AR(1) residual pitch + noise. True heights come from the scenario's edge levels (`Scenario.edge_levels`, `level_height_m` 7 m [P] [VERIFY]). The glare metric and the encounter list now ignore pairs whose TRUE heights differ by 3 m or more (`level_separated_m` [P]). `python -m sim.levelsweep` (20 seeds per cell) gives, for a true flyover and for a divided road tagged wrongly as a flyover: map alone removes 100 % of false dips and misses 100 % of the needed dips under a wrong tag; map + barometer misses 0 % / 15 % / 55 % at offset sd 0.5 / 1.5 / 3.0 m (45 to 65 % with 30 % faulty units); map + barometer + angle misses 0 of 20 everywhere (also with 30 % faulty barometers) but confirms only 45 to 65 % of the true flyovers (the rest keep the harmless false dip); the angle alone never confirms. When the angle overturns a wrong map the dip comes late (about 124 m instead of 200 m in the one seed measured; the 100 m requirement still holds). These numbers show how much error the rule tolerates, not what hardware achieves.
+
+Open hardware risks for the angle sensor **[VERIFY]**: it needs two coherent receive chains (ordinary V2X modules do not expose phase), ground-bounce multipath is the main error, car-body distortion needs per-installation calibration, and body pitch needs an IMU.
 
 **Not yet built:** hill crest, swerve, map-based path distance and curvature (level 2), a map-error sweep over the real extracts (level 3), heading from the map at standstill.
 
@@ -386,6 +392,7 @@ Each scenario is run with and without the system, and across GPS-noise, packet-l
 | `max_extrapolate` | to set |
 | `map_conf_min` | replaced by `map_min_margin` 3 and `map_max_dist` 20 m (score units / metres) [P] |
 | `map_radius`, `map_sigma_pos`, `map_sigma_head`, `map_jump_penalty`, `map_confirm`, `map_min_speed` | 40 m, 6 m, 25 deg, 6, 3 packets, 2 m/s [P] |
+| `level_require_physical`, `level_sep_m`, `level_same_m`, `level_window`, `level_min_samples`, `level_aoa_max_range_m` | on, 4 m, 2 m, 10, 5 packets, 150 m [P] |
 | Suspension | 60 s (swept) |
 | `v_hyst`, `light_hyst` | 2 m/s, 20 % |
 | `irrelevant_hold` | 3 s |
@@ -437,12 +444,12 @@ If time is short, cut in this order: hardware bench test, DEM terrain detail, sp
 
 - [ ] Cited source for India night-crash and glare figures (Problem section)
 - [ ] Cited source for baseline driver dip behaviour and glare thresholds / beam intensity pattern
-- [ ] Per-part cost for the README
+- [ ] Per-part cost for the README: prototype reference prices added 16 Dec (search-result snapshots, not re-checked on the pages); headlamp output, power input and enclosure still unpriced; choose the actual parts
 - [ ] Verify: ABS mandate dates, AIS-140, UN lighting regulations, radio standard and spectrum in India
 - [ ] Fix the override gesture (HMI)
 - [ ] Decide: on suspension expiry mid-encounter, dip immediately or wait for the encounter to end
 - [ ] Tune `suspension_floor_s` and `d_min` (150 m) and check the real-driver override behaviour (no source yet)
-- [ ] Map: decide the mitigation for a wrong layer tag (altitude cross-check is roadmap); verify the bridge/tunnel level heuristic against Indian OSM practice; ODbL share-alike scope for results [VERIFY]
+- [ ] Level gate: measure real barometer offsets and vertical-pair angle accuracy on hardware (all sensor errors are placeholders); confirm the deck-to-road height difference (7 m assumed); map: verify the bridge/tunnel level heuristic against Indian OSM practice; ODbL share-alike scope for results [VERIFY]
 - [ ] Hardware note: GPS course at standstill is unreliable; the standoff fix needs a held heading or compass on the real module
 - [ ] Decide whether to add a speed-versus-displacement consistency check against static phantoms (risk of false rejects under GPS noise, not yet evaluated)
 - [ ] Tune all [P] parameters in simulation

@@ -28,6 +28,7 @@ class Track:
     map_sep_count: int = 0      # consecutive packets for which the map says 'grade separated from us'
     map_gated: bool = False     # the map has ruled this vehicle out (flyover over road), pending hysteresis
     map_gate_logged: bool = False
+    level_state: Any = field(default=None, repr=False, compare=False)   # levelgate.LevelState
 
     def reset_engagement(self) -> None:
         self.confirm_count = 0

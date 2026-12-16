@@ -30,7 +30,8 @@ from v2v.roadmap import RoadGraph
 from v2v.geometry import OwnState, local_to_latlon, heading_diff
 from v2v.packet import Packet, PseudonymRotator
 from v2v.params import Params
-from sim.models import (Channel, ChannelConfig, Driver, DriverConfig, SensorConfig, Spoof, VehicleSensors)
+from sim.models import (Channel, ChannelConfig, Driver, DriverConfig, LevelSensorConfig, LevelSensors, SensorConfig, Spoof,
+                        VehicleSensors)
 from sim.scenarios import build
 
 VIEW_RANGE_M = 400.0             # [P] a driver reacts to oncoming vehicles within this range
@@ -52,6 +53,8 @@ class SimConfig:
     scenario_args: Tuple[Tuple[str, object], ...] = ()
     spoofs: Tuple[Spoof, ...] = ()
     map_offset_m: float = 0.0         # map error: the module's map is shifted by this many metres (seeded direction)
+    levels: LevelSensorConfig = field(default_factory=LevelSensorConfig)   # barometer / antenna-angle sensors
+    level_height_m: float = 7.0       # [P] TRUE height difference between adjacent levels (flyover over road)
     use_map: bool = False             # give each module the road graph of the scenario (OSM scenarios only)
     gui: bool = False
     gui_delay_ms: int = 60
@@ -70,6 +73,7 @@ class Row:
     beam_high: bool            # TRUE beam state after the control step
     state: str                 # module state, or 'plain' for an unequipped vehicle
     equipped: bool
+    z: float = 0.0             # TRUE height above the ground level of the scenario, m (metrics only)
 
 
 @dataclass
@@ -92,6 +96,7 @@ class _Agent:
         self.driver = Driver(random.Random(rng.getrandbits(32)), cfg.driver)
         self.ids = PseudonymRotator(rng.getrandbits(32), interval_s=300.0)
         self.ctl: Optional[BeamController] = BeamController(cfg.params, roadmap=roadmap) if equipped else None
+        self.lsens = LevelSensors(random.Random(rng.getrandbits(32)), cfg.levels, cfg.step_s) if equipped else None
         self.beam_high = True          # night, high beam on until told otherwise
         self.prev_heading: Optional[float] = None
         self.own: Optional[OwnState] = None
@@ -222,6 +227,8 @@ def run(cfg: SimConfig) -> Trace:
     drawn: set = set()
     fired: set = set()
     captured: List[Packet] = []
+    zs: Dict[str, float] = {}             # TRUE height of each vehicle, m
+    lvl = dict(sc.edge_levels or {})
     proc = _start_sumo(cfg, sc.net, sc.routes)
     tx_period = 1.0 / cfg.channel.tx_hz
     dt = cfg.step_s
@@ -230,7 +237,7 @@ def run(cfg: SimConfig) -> Trace:
             traci.simulationStep()
             t = round(traci.simulation.getTime(), 6)
             for vid in traci.simulation.getDepartedIDList():
-                traci.vehicle.subscribe(vid, [tc.VAR_POSITION, tc.VAR_ANGLE, tc.VAR_SPEED])
+                traci.vehicle.subscribe(vid, [tc.VAR_POSITION, tc.VAR_ANGLE, tc.VAR_SPEED, tc.VAR_ROAD_ID])
             res = traci.vehicle.getAllSubscriptionResults()    # one round trip for every vehicle
             ids = list(res)
             if t > sc.end_time or (not ids and traci.simulation.getMinExpectedNumber() == 0):
@@ -244,6 +251,12 @@ def run(cfg: SimConfig) -> Trace:
                 r = res[vid]
                 (x, y) = r[tc.VAR_POSITION]
                 truth[vid] = (x, y, r[tc.VAR_ANGLE], r[tc.VAR_SPEED])
+                edge = r[tc.VAR_ROAD_ID]
+                if edge in lvl:
+                    zs[vid] = lvl[edge] * cfg.level_height_m
+                elif not edge.startswith(":"):         # inside a junction keep the last height
+                    zs[vid] = 0.0
+                zs.setdefault(vid, 0.0)
                 if vid not in agents:
                     # Nested assignment: equipped at penetration p implies equipped at any p' > p.
                     u = random.Random(f"{cfg.seed}-{vid}-equip").random()
@@ -258,10 +271,11 @@ def run(cfg: SimConfig) -> Trace:
                 a.prev_heading = h
                 nx, ny, nh, ns, nyaw = a.sensors.measure(x, y, h, v, yaw)
                 lat, lon = local_to_latlon(LAT0, LON0, nx, ny)
-                a.own = OwnState(t, lat, lon, ns, nh, nyaw)
+                baro = a.lsens.baro_height(zs[vid]) if (a.equipped and cfg.levels.baro) else None
+                a.own = OwnState(t, lat, lon, ns, nh, nyaw, baro)
                 if a.equipped and t + 1e-9 >= a.next_tx:
                     a.next_tx = t + tx_period
-                    pkt = Packet(a.ids.id_at(t), t, lat, lon, ns, nh, nyaw, a.beam_high, "wheel")
+                    pkt = Packet(a.ids.id_at(t), t, lat, lon, ns, nh, nyaw, a.beam_high, "wheel", elevation_m=baro)
                     trace.pseudonyms[pkt.vehicle_id] = vid
                     if len(captured) < 1 and t > 5.0:
                         captured.append(pkt)
@@ -282,7 +296,12 @@ def run(cfg: SimConfig) -> Trace:
             for rid, pkt in channel.pop_due(t):
                 r = agents.get(rid)
                 if r is not None and r.equipped and r.own is not None:
-                    r.ctl.on_packet(pkt, r.own, t)
+                    aoa = None
+                    src = trace.pseudonyms.get(pkt.vehicle_id)
+                    if cfg.levels.aoa and src in truth and rid in truth:
+                        gr = math.hypot(truth[src][0] - truth[rid][0], truth[src][1] - truth[rid][1])
+                        aoa = r.lsens.aoa_deg(zs[src] - zs[rid], gr)
+                    r.ctl.on_packet(pkt, r.own, t, aoa_deg=aoa)
 
             # 4. driver + controller
             others = {v: (truth[v][0], truth[v][1], truth[v][2]) for v in ids}
@@ -301,7 +320,7 @@ def run(cfg: SimConfig) -> Trace:
                     a.vetoed = d.state is State.DIPPED
                 else:
                     a.beam_high, state = request, "plain"
-                trace.rows.append(Row(t, vid, x, y, h, v, a.beam_high, state, a.equipped))
+                trace.rows.append(Row(t, vid, x, y, h, v, a.beam_high, state, a.equipped, zs[vid]))
             if cfg.gui:
                 _draw(agents, truth, drawn)
                 _frame(truth)

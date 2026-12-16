@@ -27,6 +27,7 @@ class MetricsConfig:
     required_dip_range_m: float = 100.0  # [P] both vehicles should be dipped by this range
     oncoming_min_heading_deg: float = 150.0   # pair counts as oncoming above this heading difference
     early_release_tol_s: float = 0.2     # release this long before the crossing is not "early"
+    level_separated_m: float = 3.0       # [P] TRUE height difference at or above which two vehicles cannot see each other (flyover over road): no glare, not an encounter
 
 
 GLARE_RANGES_M = (100.0, 150.0, 200.0, 300.0, 400.0)
@@ -45,6 +46,7 @@ class _Arrays:
         self.X = np.full((T, N), np.nan)
         self.Y = np.full((T, N), np.nan)
         self.H = np.full((T, N), np.nan)
+        self.Z = np.zeros((T, N))
         self.beam = np.zeros((T, N), bool)
         self.present = np.zeros((T, N), bool)
         self.dipped = np.zeros((T, N), bool)
@@ -53,6 +55,7 @@ class _Arrays:
         for r in rows:
             k, i = ti[r.t], vi[r.vid]
             self.X[k, i], self.Y[k, i], self.H[k, i] = r.x, r.y, r.heading
+            self.Z[k, i] = getattr(r, "z", 0.0)
             self.beam[k, i] = r.beam_high
             self.present[k, i] = True
             self.dipped[k, i] = r.state == "dipped"
@@ -85,6 +88,8 @@ def _scan(A: _Arrays, mc: MetricsConfig, ranges):
         for k0 in range(0, A.T, 250):
             sl = slice(k0, min(A.T, k0 + 250))
             X, Y, H, B = A.X[sl], A.Y[sl], A.H[sl], A.beam[sl]
+            Z = A.Z[sl]
+            sep = np.abs(Z[:, None, :] - Z[:, :, None]) >= mc.level_separated_m    # different levels: no line of sight
             dx = X[:, None, :] - X[:, :, None]          # [t, s, v] = pos_v - pos_s
             dy = Y[:, None, :] - Y[:, :, None]
             dist = np.hypot(dx, dy)
@@ -92,7 +97,7 @@ def _scan(A: _Arrays, mc: MetricsConfig, ranges):
             # --- glare: source s high, victim v in s's cone, facing s
             cone = _hd(H[:, :, None], bear) <= mc.beam_half_angle_deg
             facing = _hd(H[:, None, :], (bear + 180.0) % 360.0) <= 90.0
-            ok = cone & facing & B[:, :, None] & (dist > 1e-6) & (dist <= maxr)
+            ok = cone & facing & B[:, :, None] & (dist > 1e-6) & (dist <= maxr) & ~sep
             for r in ranges:
                 glare[r] += (ok & (dist <= r)).any(axis=1).sum(axis=0) * A.dt
             okm = ok & (dist <= mc.glare_range_m) & A.suspended[sl][:, :, None]
@@ -102,7 +107,7 @@ def _scan(A: _Arrays, mc: MetricsConfig, ranges):
             lon = dx * fx[:, :, None] + dy * fy[:, :, None]            # j relative to i, along i's heading
             lat = dx * fy[:, :, None] - dy * fx[:, :, None]
             opp = _hd(H[:, :, None], H[:, None, :]) >= mc.oncoming_min_heading_deg
-            just = (opp & (lon > 0) & (np.abs(lat) <= 20.0) & (dist <= mc.glare_range_m)).any(axis=2)
+            just = (opp & (lon > 0) & (np.abs(lat) <= 20.0) & (dist <= mc.glare_range_m) & ~sep).any(axis=2)
             unjustified += (A.dipped[sl] & ~just).sum(axis=0) * A.dt
             # --- closest approach per pair
             d = np.where(np.isnan(dist), np.inf, dist)
@@ -153,6 +158,8 @@ def encounters(trace, mc: MetricsConfig = MetricsConfig(), _A=None, _scan_out=No
             k = tmin[i, j]
             if _hd(A.H[k, i], A.H[k, j]) < mc.oncoming_min_heading_deg:
                 continue                                     # same-direction pass or follow, not oncoming
+            if abs(A.Z[k, i] - A.Z[k, j]) >= mc.level_separated_m:
+                continue                                     # one is on a flyover over the other: they cannot dazzle each other
             t_c = A.times[k]
             rng = np.hypot(A.X[:, i] - A.X[:, j], A.Y[:, i] - A.Y[:, j])
             enc = {"pair": (A.vids[i], A.vids[j]), "t_cross": t_c, "min_range": float(dmin[i, j]), "vehicles": {}}

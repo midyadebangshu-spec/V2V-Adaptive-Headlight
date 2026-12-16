@@ -208,14 +208,14 @@
   "unjustified_veto_s": 2.7
  },
  {
-  "case": "flyover_map",
+  "case": "flyover_map_only",
   "kind": "expect",
-  "what": "synthetic flyover over an opposite-direction road, 8 m apart in plan, map available",
+  "what": "synthetic flyover over an opposite-direction road, 8 m apart in plan, map alone decides",
   "status": "PASS",
   "ok": true,
-  "note": "dips 0. The glare columns are geometry only and count the flyover pair as glare although neither can see the other, so ignore them for this case",
-  "glare_system_s": 8.6,
-  "glare_baseline_s": 8.6,
+  "note": "dips 0, unjustified veto 0.0 s (the pair is on different levels, so no glare is counted and any dip is a false one)",
+  "glare_system_s": 0.0,
+  "glare_baseline_s": 0.0,
   "early_releases": 0,
   "dips": 0,
   "unjustified_veto_s": 0.0
@@ -226,17 +226,17 @@
   "what": "same flyover, no map: geometry cannot see levels",
   "status": "LIMITATION (reproduced)",
   "ok": true,
-  "note": "dips 2: with no map the module dips for a vehicle on another level (a false dip, the harmless direction)",
+  "note": "dips 2, unjustified veto 12.7 s: with no map the module dips for a vehicle on another level (a false dip, the harmless direction)",
   "glare_system_s": 0.0,
-  "glare_baseline_s": 8.6,
+  "glare_baseline_s": 0.0,
   "early_releases": 0,
   "dips": 2,
-  "unjustified_veto_s": 2.5
+  "unjustified_veto_s": 12.700000000000001
  },
  {
   "case": "divided_with_map",
   "kind": "expect",
-  "what": "same layout but both roads on the ground: must still dip",
+  "what": "same layout, both roads on the ground, map and sensors available: must still dip",
   "status": "PASS",
   "ok": true,
   "note": "glare 0.0 s vs 8.6 s baseline, early releases 0",
@@ -247,22 +247,35 @@
   "unjustified_veto_s": 2.5
  },
  {
-  "case": "flyover_map_off_10m",
+  "case": "flyover_level_gate",
   "kind": "expect",
-  "what": "flyover case, the module's map shifted 10 m (map error)",
+  "what": "flyover, map + barometer + antenna angle, barometer offset 0 (see the sweep for offset 1.5 m)",
   "status": "PASS",
   "ok": true,
-  "note": "dips 0. The glare columns are geometry only and count the flyover pair as glare although neither can see the other, so ignore them for this case",
-  "glare_system_s": 8.6,
-  "glare_baseline_s": 8.6,
+  "note": "dips 0, unjustified veto 0.0 s (the pair is on different levels, so no glare is counted and any dip is a false one)",
+  "glare_system_s": 0.0,
+  "glare_baseline_s": 0.0,
   "early_releases": 0,
   "dips": 0,
   "unjustified_veto_s": 0.0
  },
  {
-  "case": "map_wrong_layer_tag",
+  "case": "flyover_map_off_10m",
+  "kind": "expect",
+  "what": "flyover, the module's map shifted 10 m (map error), map + sensors",
+  "status": "PASS",
+  "ok": true,
+  "note": "dips 0, unjustified veto 0.0 s (the pair is on different levels, so no glare is counted and any dip is a false one)",
+  "glare_system_s": 0.0,
+  "glare_baseline_s": 0.0,
+  "early_releases": 0,
+  "dips": 0,
+  "unjustified_veto_s": 0.0
+ },
+ {
+  "case": "map_wrong_tag_map_only",
   "kind": "limitation",
-  "what": "map wrongly says one carriageway is a flyover",
+  "what": "map wrongly says one carriageway is a flyover, map alone may gate: protection lost",
   "status": "LIMITATION (reproduced)",
   "ok": true,
   "note": "dips 0, baseline glare 8.6 s: the road is a divided carriageway but the map says flyover, so the module trusts the map and does not dip (protection lost)",
@@ -273,17 +286,30 @@
   "unjustified_veto_s": 0.0
  },
  {
+  "case": "map_wrong_tag_gated",
+  "kind": "expect",
+  "what": "same wrong tag, map + barometer + antenna angle must agree: the dip is kept, late",
+  "status": "PASS",
+  "ok": true,
+  "note": "dips 2, glare 3.6 s vs 8.6 s baseline: the dip is KEPT but late. The antenna angle that overturns the wrong map only works inside 150 m and needs a few packets, so the module dips at about 124 m instead of 200 m (one seed, measured), later than with a correct map but still beyond the 100 m the metric requires",
+  "glare_system_s": 3.6,
+  "glare_baseline_s": 8.6,
+  "early_releases": 0,
+  "dips": 2,
+  "unjustified_veto_s": 2.5
+ },
+ {
   "case": "osm_flyover_real",
   "kind": "limitation",
-  "what": "real OSM geometry: Perungalathur flyover over a two-way road about 8 m away",
+  "what": "real OSM geometry: Perungalathur flyover over a two-way road about 8 m away, with sensors",
   "status": "LIMITATION (reproduced)",
   "ok": true,
   "note": "dips 2: the real flyover is only ~8 m from a two-way road in plan, which neither position nor heading can separate, so the map stays unsure and geometry (a false dip) decides",
   "glare_system_s": 0.0,
-  "glare_baseline_s": 8.200000000000001,
+  "glare_baseline_s": 0.0,
   "early_releases": 0,
   "dips": 2,
-  "unjustified_veto_s": 2.9000000000000004
+  "unjustified_veto_s": 13.0
  },
  {
   "case": "spoof_impossible_speed",

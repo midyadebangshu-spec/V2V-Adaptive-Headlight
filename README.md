@@ -100,7 +100,7 @@ Simulation only, placeholder glare model. Details, tables and the assumed glare 
 - **Unequipped vehicles are invisible.** There is no benefit against old cars, two-wheelers, cyclists, pedestrians or tractors.
 - **Spoofing.** A fake but consistent oncoming car forces a dip (lost visibility, never glare). Messages are not signed.
 - **Placeholder glare model.** It is geometric, not photometric. The baseline driver never dips, so reductions are upper bounds.
-- **Flyovers need a map, and the map can be wrong.** Position alone cannot tell a flyover from the road under it, so without a map the module dips for a car it cannot dazzle (a false dip, the harmless direction). With a road map from OpenStreetMap it stays quiet, and a map shifted by 15 m is still tolerated (tested in a synthetic layout where the two roads carry opposite one-way traffic). But a wrong layer tag on a real divided road removes the protection, and a real flyover only 8 m from a two-way road is too close for the map to be sure, so the module falls back to geometry and dips.
+- **Flyovers need a map, and the map can be wrong.** Position alone cannot tell a flyover from the road under it, so without a map the module dips for a car it cannot dazzle (a false dip, the harmless direction). The module only ignores a vehicle when the map says it is on another level AND a barometric height difference or the elevation angle of its signal (vertically spaced antenna pair) confirms it, and any "same level" reading blocks that. In simulation (placeholder sensor errors, 20 seeds per cell) a wrong layer tag on a divided road removed the needed dip in 100 % of runs with the map alone, 15 % with map plus barometer at a 1.5 m offset, and 0 of 20 with map plus barometer plus angle, at the price of confirming only about half to two thirds of true flyovers (the rest keep the harmless false dip). Real barometers and a real antenna pair are not tested yet, and a real flyover only 8 m from a two-way road still gets a false dip.
 - **Not modelled yet:** hill crests, swerving, fog and rain; map-based path distance and curvature.
 
 ## Repository layout
@@ -121,13 +121,23 @@ Core logic in `v2v/` takes plain inputs and returns decisions, so it can be unit
 
 ## Components and cost
 
-*To be completed by the project owner. We have not priced any part and do not quote figures we cannot source.*
+Prices below are **single-unit retail list prices for prototype reference parts**, taken from web search results on 16 Dec 2026 (the pages were not opened and re-checked). They exclude shipping and tax, are in the currency each seller uses, and change often. They are **not** a production bill of materials and say nothing about cost at volume. We have not chosen these exact parts; they show what a prototype of each function costs.
 
-| Part | Purpose | Cost |
-|---|---|---|
-| Module board (MCU, GNSS, V2V radio) | runs the logic, position, broadcast | TBD |
-| Vehicle interface (CAN or equivalent) | wheel speed, yaw rate, beam state, light level | TBD |
-| Headlamp control output | veto on the high beam | TBD |
+| Function | Reference part | List price (16 Dec 2026) | Source |
+|---|---|---|---|
+| Processor | Espressif ESP32-S3-DevKitC-1 (N32R8V variant) | US$17.00 | [Digi-Key](https://www.digikey.com/en/products/detail/espressif-systems/ESP32-S3-DEVKITC-1-N32R8V/15970965) |
+| GNSS receiver | u-blox NEO-M9N on a SparkFun breakout (U.FL, Qwiic), antenna extra | US$70.95 | [SparkFun](https://www.sparkfun.com/products/15712) |
+| V2V radio (5.9 GHz) | Quectel AG15 C-V2X module, module only | US$269.00 (reseller; stock status uncertain) | [4gltemall](https://www.4gltemall.com/quectel-ag15.html) |
+| Vehicle interface | MCP2515 + TJA1050 CAN module | 150 to 250 INR (India, ex tax) | [IndiaMART](https://m.indiamart.com/proddetail/mcp2515-can-bus-module-with-tja1050-transceiver-13987382830.html) |
+| Ambient light sensor | Adafruit VEML7700 breakout | US$4.95 | [Mouser](https://www.mouser.com/ProductDetail/485-4162) |
+| Headlamp control output | depends on the vehicle's lamp circuit | not sourced | |
+| Power input and protection | not specified yet | not sourced | |
+| Enclosure and fasteners | 3D-printed tray and lid, four M4 x 10 screws and nuts (CAD in the project files) | not sourced | |
+
+What the numbers do and do not say:
+- The listed US-dollar parts add up to US$361.90, and about 75 % of that is the radio module. Adding the Indian-rupee CAN part gives no meaningful total because the currencies differ.
+- The radio standard and spectrum in India are **[VERIFY]**, so the radio line is a stand-in. The ESP32 board has no 5.9 GHz radio; it is listed only as the processor.
+- The GNSS price is for a development breakout, not the bare chip.
 
 The proof of concept is OEM-first (new cars, like the ABS mandate path). A retrofit kit for older cars and a camera fallback for unequipped vehicles are roadmap phases. The radio standard and spectrum in India are **[VERIFY]**.
 
