@@ -1,0 +1,40 @@
+ERC report (2026-12-17T10:41:39, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(66.04 mm, 181.61 mm): Symbol U2 Pin A1 [VBAT, Power input, Line]
+[pin_not_driven]: Input pin not driven by any Output pins
+    ; error
+    @(66.04 mm, 191.77 mm): Symbol U2 Pin A5 [PWRKEY, Input, Line]
+[pin_not_driven]: Input pin not driven by any Output pins
+    ; error
+    @(66.04 mm, 194.31 mm): Symbol U2 Pin A6 [RESET_N, Input, Line]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(66.04 mm, 181.61 mm): Label 'AG15_VBAT'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(66.04 mm, 191.77 mm): Label 'AG15_PWRKEY'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(66.04 mm, 194.31 mm): Label 'AG15_RESET'
+[pin_to_pin]: Pins of type Bidirectional and Power output are connected
+    ; warning
+    @(66.04 mm, 314.96 mm): Symbol U3 Pin 5 [SDO, Bidirectional, Line]
+    @(30.48 mm, 63.50 mm): Symbol #PWR0003 Pin 1 [Power output, Line]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'V2V_BLOCK'
+    ; warning
+    @(86.36 mm, 187.96 mm): Symbol U2 [AG15_BLOCK]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'V2V_BLOCK'
+    ; warning
+    @(203.20 mm, 314.96 mm): Symbol U4 [VEML7700_BREAKOUT_BLOCK]
+
+ ** ERC messages: 9  Errors 3  Warnings 6
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

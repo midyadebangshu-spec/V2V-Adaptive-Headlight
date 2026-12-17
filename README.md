@@ -145,6 +145,7 @@ data/osm/    OpenStreetMap extracts (four sections near Chennai) and SOURCES.md
 analysis/    metrics (glare, encounters, early releases), plots, RESULTS.md generator
 tests/       unit tests for the core (no SUMO) and integration tests (SUMO)
 results/     saved result data and plots used by RESULTS.md
+hardware/    product design (design stage): enclosures, block-model layout, fit check, sources of third-party CAD
 DESIGN_SPEC.md   source of truth for design, parameters, metrics, open items
 RESULTS.md       generated results page
 ```
@@ -158,20 +159,31 @@ Prices below are **single-unit retail list prices for prototype reference parts*
 | Function | Reference part | List price (16 Dec 2026) | Source |
 |---|---|---|---|
 | Processor | Espressif ESP32-S3-DevKitC-1 (N32R8V variant) | US$17.00 | [Digi-Key](https://www.digikey.com/en/products/detail/espressif-systems/ESP32-S3-DEVKITC-1-N32R8V/15970965) |
-| GNSS receiver | u-blox NEO-M9N on a SparkFun breakout (U.FL, Qwiic), antenna extra | US$70.95 | [SparkFun](https://www.sparkfun.com/products/15712) |
-| V2V radio (5.9 GHz) | Quectel AG15 C-V2X module, module only | US$269.00 (reseller; stock status uncertain) | [4gltemall](https://www.4gltemall.com/quectel-ag15.html) |
+| V2V radio (5.9 GHz) and GNSS | Quectel AG15 C-V2X module, module only; it has GNSS built in, so no separate receiver | US$269.00 (reseller; stock status uncertain) | [4gltemall](https://www.4gltemall.com/quectel-ag15.html) |
 | Vehicle interface | MCP2515 + TJA1050 CAN module | 150 to 250 INR (India, ex tax) | [IndiaMART](https://m.indiamart.com/proddetail/mcp2515-can-bus-module-with-tja1050-transceiver-13987382830.html) |
 | Ambient light sensor | Adafruit VEML7700 breakout | US$4.95 | [Mouser](https://www.mouser.com/ProductDetail/485-4162) |
-| Headlamp control output | depends on the vehicle's lamp circuit | not sourced | |
+| Antennas | two Taoglas DCP.5900.12.4.A.02 (5.9 GHz patch) plus one Taoglas AGGBP.SLS.25A.07.0060A (active GNSS patch) | not priced yet | [DCP datasheet](https://www.taoglas.com/datasheets/DCP.5900.12.4.A.02.pdf), [GNSS datasheet](https://www.taoglas.com/datasheets/AGGBP.SLS.25A.07.0060A.pdf) |
+| Barometer | not chosen yet | not sourced | |
+| Headlamp control output | beam-veto relay, depends on the vehicle's lamp circuit | not sourced | |
 | Power input and protection | not specified yet | not sourced | |
-| Enclosure and fasteners | 3D-printed tray and lid, four M4 x 10 screws and nuts (CAD in the project files) | not sourced | |
+| Enclosures | roof pod and control unit case, 3D-printed, magnets and adhesive for the pod (CAD in `hardware/cad/`, sizes partly assumed) | not sourced | |
 
 What the numbers do and do not say:
-- The listed US-dollar parts add up to US$361.90, and about 75 % of that is the radio module. Adding the Indian-rupee CAN part gives no meaningful total because the currencies differ.
+- The listed US-dollar parts add up to US$290.95, and about 92 % of that is the radio module. Adding the Indian-rupee CAN part gives no meaningful total because the currencies differ.
 - The radio standard and spectrum in India are **[VERIFY]**, so the radio line is a stand-in. The ESP32 board has no 5.9 GHz radio; it is listed only as the processor.
-- The GNSS price is for a development breakout, not the bare chip.
+- The AG15 has GNSS built in, so a separate GNSS receiver was dropped from the list (decision D11). Antennas, barometer, relay and power parts are not priced yet.
+- The hardware design (`hardware/`) now uses the bare ESP32-S3-WROOM-1 module and the TJA1051 CAN transceiver on its own board, not the dev board and the MCP2515 module priced above. Those prices are for the prototype parts and are **not** the cost of the new design; the new parts are not priced yet.
 
 The proof of concept is OEM-first (new cars, like the ABS mandate path). A retrofit kit for older cars and a camera fallback for unequipped vehicles are roadmap phases. The radio standard and spectrum in India are **[VERIFY]**.
+
+## Hardware design (design stage)
+
+The product is a **retrofit kit in two parts**, joined by one cable (decisions D9 to D14 in `DESIGN_SPEC.md`). Nothing has been built or tested on a vehicle.
+
+- **Roof pod**, at the front of the roof: the Quectel AG15 radio, two vertically stacked 5.9 GHz antennas (the pair that gives the elevation angle for the level gate), a GNSS antenna, a light sensor and a barometer. It is held by adhesive and magnets, with no drilling.
+- **Control unit**, inside the car near the headlight circuit: processor, CAN interface, power conversion and a beam-veto relay that is closed when unpowered, so a dead unit leaves the driver in control.
+
+`hardware/README.md` lists the files, the fit check and what is still assumed. Many sizes are placeholders, magnets only work on a steel roof, and no sealing or temperature rating is claimed. Open: whether the AG15 can report the phase difference between its two antenna ports, which the elevation-angle source needs (without it the level gate falls back to map plus barometer).
 
 ## Roadmap
 

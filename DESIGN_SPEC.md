@@ -40,6 +40,13 @@ Prevent headlight glare between oncoming vehicles on night roads. Each vehicle b
 | D6 | Driver always wins. After an override the system is suspended. **Revised 16 Dec (approved by Deb): the suspension is calculated from the overridden encounter, not a fixed 60 s** (floor 5 s [P], cap 60 s); see 9.1. Fixed 60 s kept as a selectable mode and swept for comparison | Deb |
 | D7 | Release rule: while packets arrive, release on MEASURED evidence (vehicle seen to pass, then measured separation ≥ `gap_needed`, floor 1 s after crossing). The estimated crossing time + allowance is a FALLBACK used only when packets are lost | Deb (revised) |
 | D8 | Allowance is speed-scaled with a 1 s floor | Deb |
+| D9 | Product design (17 Dec): a **retrofit kit in two parts**, the roadmap phase of D1. A roof pod at the front of the roof (antennas, light sensor, barometer) and an in-car control unit near the headlight circuit (processor, CAN interface, beam-veto relay), joined by one cable. The relay is closed when unpowered, so a dead unit or a lost pod leaves the driver in control (fail-safe, section 11) | Deb |
+| D10 | Roof pod antennas: two separate 5.9 GHz antennas stacked vertically (the AG15's two C-V2X ports, spacing about half a wavelength) plus one GNSS antenna. Fallback if the angle source cannot work: a three-cable C-V2X/GNSS dome (Mobile Mark SMWG-313, unverified) | Deb |
+| D11 | Separate u-blox NEO-M9N dropped: the AG15 has GNSS built in. README parts table and deck still list it and need updating | Deb |
+| D12 | The AG15 sits in the roof pod, next to its antennas, so the 5.9 GHz signal does not run through a long coax cable; the cable to the control unit carries power and a data link only. Revises D9's split, which had the pod holding only antennas and sensors. Cable-loss reasoning is general engineering practice, not measured here | Claude proposed; Deb confirmed 17 Dec |
+| D13 | Roof pod mounting: adhesive and magnets (no drilling the roof). Magnet pockets in the base plate; adhesive gasket or foam pad between base and roof. Whether the roof is steel (magnetic) or aluminium/composite, and how magnets affect the paint, are [VERIFY] | Deb |
+| D14 | Control unit: a fresh case sized to the parts (replaces reuse of the 100 x 100 x 52 mm tray) | Deb |
+| D15 | Antennas chosen (17 Dec): two Taoglas DCP.5900.12.4.A.02 5.9 GHz patches (RHCP, 12 x 12 x 4 mm, pin-fed) and one Taoglas AGGBP.SLS.25A.07.0060A active GNSS patch (60 mm U.FL cable). Open: patches are tuned for a 70 x 70 mm ground plane; GNSS bias supply; circular versus linear polarisation | Deb |
 
 ## 3. System architecture
 
@@ -450,6 +457,14 @@ If time is short, cut in this order: hardware bench test, DEM terrain detail, sp
 - [ ] Decide: on suspension expiry mid-encounter, dip immediately or wait for the encounter to end
 - [ ] Tune `suspension_floor_s` and `d_min` (150 m) and check the real-driver override behaviour (no source yet)
 - [ ] Level gate: measure real barometer offsets and vertical-pair angle accuracy on hardware (all sensor errors are placeholders); confirm the deck-to-road height difference (7 m assumed); map: verify the bridge/tunnel level heuristic against Indian OSM practice; ODbL share-alike scope for results [VERIFY]
+- [ ] **Does the AG15 report per-port phase (or anything the vertical-pair angle can be derived from)?** Not found in public documents; needs the Quectel AT command manual or a support query. If not, the angle source cannot work with this module and the level gate falls back to map + barometer (sweep results: 0/15/55 % missed at offset sd 0.5/1.5/3.0 m) [VERIFY]
+- [ ] Hardware: AG15 antenna port count (3: two C-V2X, one GNSS) is from the V1.1 specification sheet; a later datasheet copy words it differently. Check the current datasheet [VERIFY]
+- [ ] Hardware: 5.9 GHz half-wavelength spacing (about 2.5 cm) is my own calculation; the band for India is [VERIFY]
+- [ ] Hardware: the pod-to-control-unit data link is undecided (USB, UART or CAN over a few metres). Light sensor and barometer use I2C, which is unreliable over a long cable, so the pod may need a small microcontroller that reads them and forwards the values [VERIFY]
+- [ ] Hardware: block-model sizes marked ASSUMED in `hardware/cad/layout_spec.py` (ESP32 height, CAN module, converter, relay, terminal block, antennas, patch, sensor boards) must be replaced with datasheet values; the tray interior (96 x 96 x 48 mm) was estimated, not extracted from the FreeCAD file
+- [ ] Hardware (D15): the DCP.5900 datasheet's gain and efficiency figures disagree with each other (cover 5.89 dBi / >75 %, table 5.1 dBi / 55 %); the pod board is 80 x 48 mm, not the 70 x 70 mm square plane the patch is tuned for; the GNSS antenna is active and the schematic has no bias tee; RHCP patch against vertically polarised V2X is a possible 3 dB loss. All [VERIFY]
+- [ ] Hardware: the lower antenna of the vertical pair sits about 15 mm above the roof sheet, which will affect its pattern; check by test or electromagnetic simulation before trusting the angle source [VERIFY]
+- [ ] Product design: pod sealing and temperature ratings, mounting method and cable route are not specified yet; do not quote an IP rating or temperature range until parts are chosen [VERIFY]
 - [ ] Hardware note: GPS course at standstill is unreliable; the standoff fix needs a held heading or compass on the real module
 - [ ] Decide whether to add a speed-versus-displacement consistency check against static phantoms (risk of false rejects under GPS noise, not yet evaluated)
 - [ ] Tune all [P] parameters in simulation
