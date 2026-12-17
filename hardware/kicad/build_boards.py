@@ -120,6 +120,7 @@ if os.environ.get('V2V_ONLY', '') != 'pod':
     print("control unit placed", len(C.placed))
 
 
+if os.environ.get('V2V_ONLY', '') == 'control': sys.exit(0)
 # ======================= pod =======================
 pcb = L.POD_PARTS["Vertical PCB (carrier)"][0]; pw, ph = pcb[3], pcb[5]
 pp = [(0, 0), (pw, 0), (pw, ph), (0, ph)]

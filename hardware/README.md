@@ -16,6 +16,7 @@ See also [INSTALLATION.md](INSTALLATION.md) for the draft fitting sheet.
 `kicad/` (boards, made with KiCad 10):
 - `control_unit.kicad_sch/.kicad_pcb`, `pod.kicad_sch/.kicad_pcb`: schematic and routed board for each part; `*.pdf` are schematic exports, `erc_*.rpt` and `drc_*.rpt` the check reports.
 - `control_unit.py`, `pod.py`, `kigen.py`: generate the schematics (needs `pip install kiutils`).
+- `tidy_silk.py` (silkscreen), `make_fab.sh` (Gerbers, drills, positions and BOM into `../fab/<board>/`; not a release, see below).
 - `build_boards.py`, `route_prep.py`, `route_finish.py`, `make_boards.sh`: netlist to real footprints, placement, Freerouting, ground pours, DRC, 3D export. Freerouting 2.6.0 is not in the repo (GPL; the CLI bundle `freerouting-cli-2.6.0-linux-x64.tar.gz`, 23,049,014 bytes, sha256 `dafccebde17577c6752e755eaba40504a6b37df03842b57be8b1bc9d17132445`, from the v2.6.0 release at github.com/freerouting/freerouting, was used because the jar needs Java 25); point `FR` at its CLI. `make_boards.sh` rebuilds both boards; for the pod alone set `V2V_ONLY=pod` for `build_boards.py`, so the routed control unit is not overwritten.
 - `V2V_Parts.pretty/`: the only invented footprint, an AG15 placeholder (see below).
 - `control_unit_board.step`, `pod_board.step`: the boards with KiCad's 3D component models, used by the fit check.
@@ -48,7 +49,7 @@ Both datasheets are from taoglas.com. What they mean for this design:
 - **Polarisation.** The patch is right-hand circular. V2X radios commonly use vertically polarised antennas [VERIFY]; a circular antenna receiving a linear signal loses about 3 dB in theory.
 - **Spacing.** The feed pins are 25.4 mm apart (half a wavelength at 5.9 GHz), top and bottom. Whether the AG15 reports per-port phase is still open (D14).
 - **Footprint.** `V2V_Parts.pretty/DCP_5900_12_4_A_02` is made by hand from the datasheet drawings: 1 mm hole, 2.5 mm pad, 3.0 mm pour keep-out on the patch side and 3.5 mm on the line side (rule areas in the board). The pin sits 0.7 mm off the body centre as read from the drawing; the tolerance is not stated [VERIFY before ordering boards].
-- **GNSS bias.** The GNSS antenna is active and needs 1.8 to 5 V on the same coax. The schematic has no bias tee; whether the AG15 supplies antenna bias on its GNSS port is unknown to me [VERIFY].
+- **GNSS bias.** The GNSS antenna is active and needs 1.8 to 5 V on the same coax. The pod now has a bias tee: a DC-block capacitor in the line, a 47 nH choke and a 0 ohm link from 3.3 V. Fit all three (100 pF block) if the AG15 gives no antenna bias; if it does, fit the block as 0 ohm and leave the choke and link off. Which applies is unknown to me [VERIFY], and so is the choke's self-resonance above 1.6 GHz.
 - **GNSS bands.** The datasheet ticks GPS L1, GLONASS L1, Galileo E1, BeiDou B1 and SBAS; L5 is not ticked, so NavIC L5 would not be received [VERIFY whether the AG15 supports it].
 - **Cable.** The 60 mm (+/-3) cable reaches the socket easily: the straight distance from the antenna to the socket is under 25 mm in the CAD.
 
@@ -84,8 +85,8 @@ Two-layer boards made from the schematics' netlists. Placement is scripted: the 
 |---|---|---|
 | Size | 116 x 86 mm, corner notches around the case posts, four M3 holes | 80 x 48 x 1.6 mm (widened from 64 mm, see below), four 2.7 mm holes |
 | Routed | all connections | all except the three RF nets |
-| KiCad DRC | no electrical errors; 22 silkscreen-over-copper and 21 silkscreen-overlap warnings | 3 unconnected (the RF nets); 2 silkscreen-to-edge, 15 silkscreen-over-copper, 1 silkscreen-overlap warnings |
-| Rules used | 0.2 mm tracks, 0.15 mm clearance, 0.5/0.25 mm vias; 0.8 mm for 12 V, 5 V and the switching node | same; 0.8 mm for the pod supply |
+| KiCad DRC | no electrical errors; 16 silkscreen-over-copper and 15 silkscreen-overlap warnings | 5 unconnected (the RF nets, including the antenna side of the GNSS bias tee); 13 silkscreen-over-copper, 2 silkscreen-overlap warnings |
+| Rules used | 0.2 mm tracks, 0.15 mm clearance, 0.5/0.25 mm vias; 0.8 mm for 12 V, 5 V, the switching node and the headlight lines HB_IN and HB_OUT | same; 0.8 mm for the pod supply |
 
 Fit in the case (`fit_boards_fc.py`, real component solids): no component touches the tray, lid, shell or base; the tallest control-unit part sits 3.3 mm under the lid; no collision with the screw heads, the light pipe, the two patch antennas (12 x 12 x 4 mm boxes), the GNSS antenna (25.1 x 25.1 x 8.6 mm box) or the light sensor. The pod fit used the new 80 mm board.
 
@@ -99,8 +100,8 @@ Findings that changed the design:
 
 What this does not show:
 - **Nothing has been fabricated, powered or tested.** A clean DRC only checks KiCad's rules against my assumed limits (0.15 mm clearance and 0.2 mm tracks; check against the real board house [VERIFY]).
-- Track widths are by rule of thumb: the 12 V track is 0.6 to 0.8 mm for a 3 A fuse; copper weight, temperature rise and the relay-line current were not calculated. The beam-control line through the relay uses 0.2 mm tracks, which is only right if that line carries milliamps [VERIFY per car].
+- Track widths: 0.8 mm for the 12 V, 5 V and headlight (HB_IN, HB_OUT) tracks. By the IPC-2221 external-layer formula (1 oz copper, 10 K rise) 0.8 mm carries about 2 A; that is a design assumption, not a measured rating, and the real current on the headlight line is unknown [VERIFY per car]. The relay coil line is 0.2 mm (tens of milliamps). Copper weight and the fuse rating were not checked against each other.
 - ESD, EMC, creepage and clearance for 12 V automotive transients were not checked.
 - The ESP32 pin assignment, CAN controller use and relay pin roles come from my reading of the KiCad symbols [VERIFY against the Espressif and Omron datasheets].
-- The silkscreen is untidy; reference text overlaps in places.
+- Silkscreen: references are 0.8 mm and mounting-hole labels hidden (`tidy_silk.py`); KiCad still warns about silkscreen over pads, which the board house clips. Not checked on a real print.
 - Terminal and header orientation was not checked against real wire-entry direction.

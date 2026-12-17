@@ -39,7 +39,12 @@ S.text("4. ANTENNAS: two Taoglas DCP.5900.12.4.A.02 5.9 GHz patches (lower = RF_
 for i, (net, nm) in enumerate((("RF_LOW", "5.9 GHz lower"), ("RF_HIGH", "5.9 GHz upper"), ("RF_GNSS", "GNSS patch"))):
     if net == "RF_GNSS":
         a = S.place("Connector", "Conn_Coaxial", "AE", "GNSS antenna: U.FL socket for the AGGBP.SLS.25A.07.0060A plug", g(70), g(66 + 12 * i), "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical")
-        S.net(a, "In", net); S.net(a, "Ext", "GND")
+        S.net(a, "In", "ANT_GNSS"); S.net(a, "Ext", "GND")
+        # bias tee for the ACTIVE GNSS antenna (1.8 to 5 V on the coax, 3 to 24.5 mA). Fit the DC-block cap = 100 pF, L1 and the 0R link if the AG15 gives no antenna bias;
+        # if the AG15 does supply bias on its GNSS port, fit the DC-block cap as 0 ohm and leave L1 and the 0R link off [VERIFY]. L1 needs a self-resonance well above 1.6 GHz [VERIFY].
+        cb = S.place("Device", "C", "C", "100 pF DC block, or 0R if the AG15 gives bias [VERIFY]", g(96), g(66 + 12 * i), C_FP); S.net(cb, "1", "RF_GNSS"); S.net(cb, "2", "ANT_GNSS")
+        lb = S.place("Device", "L", "L", "47 nH bias choke [VERIFY SRF]", g(106), g(66 + 12 * i), "Inductor_SMD:L_0603_1608Metric"); S.net(lb, "1", "ANT_GNSS"); S.net(lb, "2", "GNSS_BIAS")
+        rb = S.place("Device", "R", "R", "0R bias link (fit with L1)", g(116), g(66 + 12 * i), R_FP); S.net(rb, "1", "GNSS_BIAS"); S.net(rb, "2", "+3V3")
     else:
         a = S.place("Device", "Antenna", "AE", nm + " (DCP.5900.12.4.A.02, feed pin)", g(70), g(66 + 12 * i), "V2V_Parts:DCP_5900_12_4_A_02")
         S.net(a, "A", net)

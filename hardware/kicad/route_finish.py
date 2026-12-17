@@ -1,7 +1,7 @@
 """Import a Freerouting session, drop the RF nets (not routed on purpose), add GND pours, save."""
 import sys; sys.path.insert(0, ".")
 from pcbtools import *
-RF = {"/RF_LOW", "/RF_HIGH", "/RF_GNSS"}
+RF = {"/RF_LOW", "/RF_HIGH", "/RF_GNSS", "/ANT_GNSS"}
 for s in sys.argv[1:]:
     b = pcbnew.LoadBoard(s + ".kicad_pcb")
     ok = pcbnew.ImportSpecctraSES(b, s + ".ses"); print(s, "ses import", flush=True) if False else print(s, "ses import", ok, "tracks", len(b.GetTracks()))

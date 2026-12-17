@@ -1,48 +1,32 @@
-** Drc report for pod_routed.kicad_pcb **
-** Created on 2026-12-17T10:55:03 **
+** Drc report for pod.kicad_pcb **
+** Created on 2026-12-17T11:11:59 **
 ** Report includes: Errors, Warnings, Exclusions **
 
-** Found 18 DRC violations **
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(0.0000 mm, 0.0000 mm): Segment on Edge.Cuts
-    @(4.0000 mm, -0.1500 mm): Reference field of H3
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(0.0000 mm, 0.0000 mm): Segment on Edge.Cuts
-    @(76.0000 mm, -0.1500 mm): Reference field of H4
+** Found 15 DRC violations **
 [silk_overlap]: Silkscreen clearance
     Rule: board setup constraints silk; warning
-    @(69.0050 mm, 18.2700 mm): Rectangle of J1 on F.Silkscreen
     @(72.0000 mm, 34.1700 mm): Reference field of C1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(48.0000 mm, 11.3000 mm): Reference field of AE2
-    @(48.0000 mm, 11.3000 mm): PTH pad 1 [/RF_HIGH] of AE2
+    @(69.0050 mm, 18.2700 mm): Rectangle of J1 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(34.2000 mm, 4.5700 mm): Reference field of L1
+    @(33.9627 mm, 4.1225 mm): Segment of R1 on F.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(48.0000 mm, 36.7000 mm): Reference field of AE1
     @(48.0000 mm, 36.7000 mm): PTH pad 1 [/RF_LOW] of AE1
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(61.5549 mm, 31.2063 mm): Reference field of R2
-    @(60.8250 mm, 30.6000 mm): Pad 2 [/I2C_SDA] of R1 on F.Cu
+    @(61.5549 mm, 31.2063 mm): Reference field of R3
+    @(60.8250 mm, 30.6000 mm): Pad 2 [/I2C_SDA] of R2 on F.Cu
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(72.0000 mm, 17.3800 mm): Reference field of J1
-    @(71.2250 mm, 16.4000 mm): Pad 1 [/POD_5V] of C2 on F.Cu
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(72.0000 mm, 17.3800 mm): Reference field of J1
-    @(72.7750 mm, 16.4000 mm): Pad 2 [GND] of C2 on F.Cu
+    @(48.0000 mm, 11.3000 mm): Reference field of AE2
+    @(48.0000 mm, 11.3000 mm): PTH pad 1 [/RF_HIGH] of AE2
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(58.9250 mm, 25.0750 mm): Segment of U3 on B.Silkscreen
     @(59.0250 mm, 24.8000 mm): Pad 5 [GND] of U3 on B.Cu
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(34.0000 mm, 8.0000 mm): Rectangle of U2 on B.Silkscreen
-    @(9.8400 mm, 39.5000 mm): Pad A9 [/RF_GNSS] of U2 on B.Cu
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(34.0000 mm, 8.0000 mm): Rectangle of U2 on B.Silkscreen
@@ -75,20 +59,32 @@
     Local override; warning
     @(34.0000 mm, 8.0000 mm): Rectangle of U2 on B.Silkscreen
     @(12.3800 mm, 39.5000 mm): Pad A8 [/RF_HIGH] of U2 on B.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(34.0000 mm, 8.0000 mm): Rectangle of U2 on B.Silkscreen
+    @(9.8400 mm, 39.5000 mm): Pad A9 [/RF_GNSS] of U2 on B.Cu
 
-** Found 3 unconnected pads **
+** Found 5 unconnected pads **
 [unconnected_items]: Missing connection between items
     Local override; error
-    @(14.9200 mm, 39.5000 mm): Pad A7 [/RF_LOW] of U2 on B.Cu
-    @(48.0000 mm, 36.7000 mm): PTH pad 1 [/RF_LOW] of AE1
+    @(33.4125 mm, 6.0000 mm): Pad 1 [/ANT_GNSS] of L1 on F.Cu
+    @(28.8500 mm, 6.0000 mm): Pad 1 [/ANT_GNSS] of AE3 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(35.6000 mm, 23.2250 mm): Pad 2 [/ANT_GNSS] of C5 on F.Cu
+    @(33.4125 mm, 6.0000 mm): Pad 1 [/ANT_GNSS] of L1 on F.Cu
 [unconnected_items]: Missing connection between items
     Local override; error
     @(12.3800 mm, 39.5000 mm): Pad A8 [/RF_HIGH] of U2 on B.Cu
     @(48.0000 mm, 11.3000 mm): PTH pad 1 [/RF_HIGH] of AE2
 [unconnected_items]: Missing connection between items
     Local override; error
+    @(14.9200 mm, 39.5000 mm): Pad A7 [/RF_LOW] of U2 on B.Cu
+    @(48.0000 mm, 36.7000 mm): PTH pad 1 [/RF_LOW] of AE1
+[unconnected_items]: Missing connection between items
+    Local override; error
     @(9.8400 mm, 39.5000 mm): Pad A9 [/RF_GNSS] of U2 on B.Cu
-    @(28.8500 mm, 6.0000 mm): Pad 1 [/RF_GNSS] of AE3 on F.Cu
+    @(35.6000 mm, 24.7750 mm): Pad 1 [/RF_GNSS] of C5 on F.Cu
 
 ** Found 0 Footprint errors **
 

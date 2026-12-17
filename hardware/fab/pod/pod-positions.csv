@@ -1,0 +1,19 @@
+Ref,Val,Package,PosX,PosY,Rot,Side
+"U2","Quectel AG15 (block)","AG15_PLACEHOLDER",20.000000,-24.000000,180.000000,bottom
+"U3","BMP280 (placeholder)","Bosch_LGA-8_2x2.5mm_P0.65mm_ClockwisePinNumbering",60.000000,-24.000000,180.000000,bottom
+"AE1","5.9 GHz lower (DCP.5900.12.4.A","DCP_5900_12_4_A_02",48.000000,-36.700000,0.000000,top
+"AE2","5.9 GHz upper (DCP.5900.12.4.A","DCP_5900_12_4_A_02",48.000000,-11.300000,0.000000,top
+"AE3","GNSS antenna: U.FL socket for ","U.FL_Hirose_U.FL-R-SMT-1_Vertical",30.375000,-6.000000,0.000000,top
+"C1","10 uF","C_0603_1608Metric",72.000000,-35.600000,0.000000,top
+"C2","100 nF","C_0603_1608Metric",72.000000,-16.399999,0.000000,top
+"C3","10 uF","C_0603_1608Metric",75.903371,-35.423571,0.000000,top
+"C4","22 uF","C_0603_1608Metric",57.015069,-31.206260,90.000000,top
+"C5","100 pF DC block, or 0R if the ","C_0603_1608Metric",35.600000,-24.000000,90.000000,top
+"C6","100 nF","C_0603_1608Metric",60.000000,-16.200000,0.000000,top
+"J1","CABLE (5 V, GND, link TX, link","PinHeader_1x06_P2.54mm_Horizontal",67.615000,-19.650000,0.000000,top
+"L1","47 nH bias choke [VERIFY SRF]","L_0603_1608Metric",34.200000,-6.000000,0.000000,top
+"R1","0R bias link (fit with L1)","R_0603_1608Metric",34.200000,-3.600000,0.000000,top
+"R2","4.7 k [P]","R_0603_1608Metric",60.000000,-30.600000,0.000000,top
+"R3","4.7 k [P]","R_0603_1608Metric",62.984930,-31.206260,90.000000,top
+"U1","AMS1117-3.3","SOT-223-3_TabPin2",66.259748,-39.858192,90.000000,top
+"U4","VEML7700 breakout (block)","PinHeader_1x04_P2.54mm_Horizontal",54.506344,-19.730779,0.000000,top
