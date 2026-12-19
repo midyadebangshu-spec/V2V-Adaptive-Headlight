@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V2V Adaptive Headlight System</title>
+<meta name="description" content="Oncoming cars tell each other to dip, so the high beam drops before the glare begins. A Python simulation and a hardware design. Not tested on a road.">
+<meta property="og:title" content="V2V Adaptive Headlight System">
+<meta property="og:description" content="Oncoming cars tell each other to dip, so the high beam drops before the glare begins. Simulation and design only.">
+<meta property="og:image" content="img/banner.png">
+<link rel="icon" href="img/logo-symbol-black.svg" type="image/svg+xml">
+<style>
+:root{--bg:#fff;--fg:#000;--mut:#444;--line:#000;--soft:#f2f2f2;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--fg:#fff;--mut:#bbb;--line:#fff;--soft:#161616}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--fg);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+header.top{border-bottom:2px solid var(--line)}
+nav{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding:14px 0;font-size:15px}
+nav img{width:28px;height:28px;margin-right:auto}
+nav a{text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:200px 1fr;gap:40px;align-items:center;padding:64px 0 56px}
+.hero img{width:200px;height:auto}
+h1{font-size:clamp(34px,6vw,56px);line-height:1.08;margin:0 0 16px;letter-spacing:-.02em}
+.lead{font-size:clamp(19px,2.6vw,24px);color:var(--mut);margin:0 0 24px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 20px;border:2px solid var(--line);font-weight:700;text-decoration:none;border-radius:4px}
+.btn.fill{background:var(--fg);color:var(--bg)}
+.btn:hover{text-decoration:underline}
+.notice{border:2px solid var(--line);padding:14px 18px;margin:0 0 8px;font-size:16px}
+section{padding:56px 0;border-top:2px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 700px}
+h2{font-size:clamp(26px,4vw,34px);line-height:1.15;margin:0 0 20px;letter-spacing:-.01em}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 16px;max-width:68ch}
+.grid{display:grid;gap:20px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{border:2px solid var(--line);padding:18px 20px}
+.card .n{font-weight:800;font-size:15px;letter-spacing:.06em;margin-bottom:8px}
+.stat{font-size:clamp(44px,8vw,72px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.stat small{display:block;font-size:16px;font-weight:500;letter-spacing:0;line-height:1.4;margin-top:10px;color:var(--mut)}
+figure{margin:0}
+.video{position:relative;aspect-ratio:16/9;border:2px solid var(--line);background:#000}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video-note{font-size:15px;color:var(--mut);margin-top:8px}
+figcaption{font-size:15px;color:var(--mut);margin-top:8px}
+.plot{background:#fff;border:2px solid var(--line);padding:8px}
+.plot img{display:block;width:100%;height:auto}
+img.shot{width:100%;height:auto;display:block;border:2px solid var(--line);background:#fff}
+ul.tight{padding-left:20px;margin:0 0 16px;max-width:68ch}
+ul.tight li{margin-bottom:6px}
+pre{background:var(--soft);border:2px solid var(--line);padding:16px;overflow-x:auto;font-size:14.5px;line-height:1.5;margin:0 0 16px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+footer{border-top:2px solid var(--line);padding:32px 0 48px;font-size:15px;color:var(--mut)}
+@media (max-width:640px){.hero{grid-template-columns:1fr;gap:24px;padding:40px 0}.hero img{width:120px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><nav aria-label="Sections">
+<picture><source media="(prefers-color-scheme: dark)" srcset="img/logo-symbol-white.svg"><img src="img/logo-symbol-black.svg" alt="" width="28" height="28"></picture>
+<a href="#idea">Idea</a><a href="#watch">Watch</a><a href="#how">How it works</a><a href="#rules">Safety rules</a><a href="#results">Results</a><a href="#limits">Limits</a><a href="#hardware">Hardware</a><a href="#run">Run it</a><a href="#links">Links</a>
+</nav></div></header>
+
+<main>
+<div class="wrap">
+<div class="hero">
+<picture><source media="(prefers-color-scheme: dark)" srcset="img/logo-symbol-white.svg"><img src="img/logo-symbol-black.svg" alt="Project symbol: two headlamps dipping their beams, linked by a wireless signal" width="200" height="200"></picture>
+<div>
+<h1>V2V Adaptive Headlight System</h1>
+<p class="lead">Oncoming cars tell each other to dip, so the high beam drops before the glare begins.</p>
+<div class="btns"><a class="btn fill" href="https://github.com/midyadebangshu-spec/V2V-Adaptive-Headlight">Source on GitHub</a><a class="btn" href="V2V_Adaptive_Headlight_Deck.pdf">Slides (PDF)</a><a class="btn" href="#results">See the results</a></div>
+</div>
+</div>
+<p class="notice"><strong>This is a simulation.</strong> Every result on this page comes from a SUMO traffic simulation with our own V2V and beam logic. Real GPS, radio and optics behaviour has <strong>not</strong> been tested, and the hardware has not been built. Simulation results are not road results.</p>
+</div>
+
+<section id="idea"><div class="wrap">
+<h2>The idea</h2>
+<p>High beams blind oncoming drivers on unlit roads, and drivers often forget or decline to dip. A car that waits to be dipped at depends on the other driver noticing, and remembering, in time.</p>
+<p>Here every car broadcasts its position, speed, heading and beam state ten times a second. Each car then decides on its own to <strong>suppress its own high beam</strong> when an oncoming car is close, and hands it back after the two have passed. The driver never has to remember, and never loses the right to override.</p>
+<p>We have not quoted any night-crash or glare statistics, because we have not yet checked a source.</p>
+</div></section>
+
+<section id="watch"><div class="wrap">
+<h2>Watch</h2>
+<div class="grid g2">
+<figure>
+<h3>Demo (2 minutes)</h3>
+<div class="video"><iframe src="https://drive.google.com/file/d/1Xpx5cPvneEFhEJCwP3sbGzLbUV2NlyZN/preview" title="Demo video: the V2V Adaptive Headlight System in simulation" loading="lazy" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
+<figcaption>The simulation, with the results and the failure cases. <a href="https://drive.google.com/file/d/1Xpx5cPvneEFhEJCwP3sbGzLbUV2NlyZN/view">Open on Google Drive</a>.</figcaption>
+</figure>
+<figure>
+<h3>Hardware walkthrough (2 min 24 s)</h3>
+<div class="video"><iframe src="https://drive.google.com/file/d/1iJWmBQBHbvwxGhX8tOIPlyVM8JHpCmsX/preview" title="Hardware design walkthrough: the roof pod, the control unit and what is still open" loading="lazy" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
+<figcaption>The design only: nothing is built or tested, and the last section lists what is still open. <a href="https://drive.google.com/file/d/1iJWmBQBHbvwxGhX8tOIPlyVM8JHpCmsX/view">Open on Google Drive</a>.</figcaption>
+</figure>
+</div>
+<p class="video-note">The videos load from Google Drive only when you scroll to them. The road scenes in them are simulation, not footage.</p>
+</div></section>
+
+<section id="how"><div class="wrap">
+<h2>How it works</h2>
+<div class="grid g3">
+<div class="card"><div class="n">1 &nbsp;BROADCAST</div><p>Each module sends where it is, how fast it moves and the beam state it actually senses. Packets carry the sensed state, not the intended one.</p></div>
+<div class="card"><div class="n">2 &nbsp;PREDICT</div><p>Each module predicts where the two cars will cross, along curved paths, and checks they are oncoming: opposite direction, a miss distance under 20 m, and closing faster than 2 m/s.</p></div>
+<div class="card"><div class="n">3 &nbsp;DIP</div><p>If the crossing is about 5 seconds away, it vetoes the high beam. It can never switch one on: output is high beam when the driver asks for it and there is no veto.</p></div>
+</div>
+<p style="margin-top:24px">Packets are checked for age, order and a plausible speed and jump before they touch a track. The beam comes back only after the other car has been seen to pass, a one-second floor has run, and the measured separation allows it. A timer takes over only when packets are lost. Releasing early, while the other car still approaches, is the harmful error.</p>
+<p>Flyovers look like head-on passes, so a car is ignored only when the map <em>and</em> a barometer or antenna-angle check agree it is on another level. Any doubt means dip.</p>
+</div></section>
+
+<section id="rules"><div class="wrap">
+<h2>Five rules that keep it from making things worse</h2>
+<div class="grid g3">
+<div class="card"><h3>1 &nbsp;Veto only</h3><p>It can suppress a high beam, never turn one on.</p></div>
+<div class="card"><h3>2 &nbsp;Driver wins</h3><p>An override pauses the system until that encounter is over, between 5 and 60 seconds.</p></div>
+<div class="card"><h3>3 &nbsp;Fail-safe</h3><p>Fault, power loss or bad GPS: the driver controls the beam, as in a car without the module.</p></div>
+<div class="card"><h3>4 &nbsp;Check packets</h3><p>Stale, replayed or implausible packets never move a tracked car backwards.</p></div>
+<div class="card"><h3>5 &nbsp;Release on proof</h3><p>The beam returns on measured evidence, never on a timer while packets arrive.</p></div>
+</div>
+</div></section>
+
+<section id="results"><div class="wrap">
+<h2>Results, in simulation</h2>
+<p>60 runs: ten seeded traffic patterns, each with no system and five levels of equipment, 24 cars per run. Glare is a <strong>geometric proxy with placeholder numbers</strong>, not a photometric model, so each figure is given with its assumed glare range.</p>
+<div class="grid g3">
+<div class="card"><div class="stat">95%<small>less modelled glare with every car equipped, at an assumed 200 m glare range (63% at 400 m)</small></div></div>
+<div class="card"><div class="stat">27%<small>at half the cars equipped. One equipped car does not protect the other driver.</small></div></div>
+<div class="card"><div class="stat">0<small>early releases in 60 runs</small></div></div>
+</div>
+<p style="margin-top:24px">Both cars must carry the module, so the benefit grows roughly with the <em>square</em> of the equipped share. Never read one of these numbers without the share it was measured at.</p>
+<figure class="plot"><img src="img/penetration.png" loading="lazy" decoding="async" alt="Chart of glare reduction against the share of cars equipped, at assumed glare ranges of 200 m and 400 m" width="1430" height="572"><figcaption style="color:#444">Glare reduction against the share of cars equipped, with 95 % confidence intervals. Simulation only.</figcaption></figure>
+<p style="margin-top:24px">In a suite of 25 scenarios, 19 behave as the design promises and 6 are known limitations that we report instead of hiding. The cost is visibility: about 70 seconds of extra low beam per run at full equipment. When the map's layer tag is wrong, the map alone missed the needed dip in 20 of 20 simulated runs, while map, barometer and antenna angle together missed it in 0 of 20 (0 of 20 only rules out miss rates above about 16 %). The full gate also removes only 45 to 65 % of false dips at flyovers.</p>
+<p>The simulated driver never dips by themselves, which is the worst case, so these reductions are upper bounds. Full tables are in <a href="https://github.com/midyadebangshu-spec/V2V-Adaptive-Headlight/blob/main/RESULTS.md">RESULTS.md</a>.</p>
+</div></section>
+
+<section id="limits"><div class="wrap">
+<h2>Where it fails</h2>
+<div class="grid g2">
+<div class="card"><h3>No link, no dip</h3><p>If the radio link is down for the whole approach, nothing dips.</p></div>
+<div class="card"><h3>Unequipped cars are invisible</h3><p>No benefit against old cars, two-wheelers, cyclists, pedestrians or tractors.</p></div>
+<div class="card"><h3>Spoofing</h3><p>A fake but consistent oncoming car forces a dip: lost visibility, never glare. Messages are not signed yet.</p></div>
+<div class="card"><h3>Placeholder models</h3><p>The glare model is geometric, and the sensor errors are placeholders. Nothing is tested on hardware or roads.</p></div>
+<div class="card"><h3>Not modelled yet</h3><p>Hill crests, swerving, fog and rain. A flyover 8 m from a two-way road still gets a false dip.</p></div>
+<div class="card"><h3>Prices and standards</h3><p>The radio standard for India still has to be verified, and the prototype parts are not priced as a product.</p></div>
+</div>
+</div></section>
+
+<section id="hardware"><div class="wrap">
+<h2>The hardware design</h2>
+<p>A retrofit kit in two parts joined by one cable: a <strong>roof pod</strong> with the radio, two stacked 5.9 GHz antennas, a GNSS antenna and light and pressure sensors, held by adhesive and magnets with no drilling; and a <strong>control unit</strong> inside the car with the processor, CAN interface, power conversion and a relay that is closed when unpowered, so a dead unit leaves the driver in control.</p>
+<p><strong>Design only.</strong> Nothing has been built or tested. The renders below come from the CAD and PCB files in the repository; case sizes are partly assumed and the radio module is not drawn.</p>
+<figure><img class="shot" src="img/modules_overview.png" loading="lazy" decoding="async" alt="Render of the control unit case beside the roof pod, whose shell is drawn transparent" width="1800" height="1000"><figcaption>The two modules, rendered from the FreeCAD assembly. Colours are illustrative.</figcaption></figure>
+<div class="grid g2" style="margin-top:20px">
+<figure><img class="shot" src="img/control_unit_top.png" alt="Top view of the routed control unit circuit board" loading="lazy" decoding="async"><figcaption>Control unit board, routed in KiCad.</figcaption></figure>
+<figure><img class="shot" src="img/pod_top.png" alt="Perspective view of the routed roof pod circuit board" loading="lazy" decoding="async"><figcaption>Pod board (radio and antennas not drawn).</figcaption></figure>
+</div>
+</div></section>
+
+<section id="run"><div class="wrap">
+<h2>Run it yourself</h2>
+<p>Everything on this page can be reproduced from the repository with SUMO (installed from PyPI) and Python.</p>
+<pre><code># one scenario, system versus nobody equipped, with a plot
+./.venv/bin/python -m sim.run --scenario straight --compare --plot output/straight.png
+
+# watch the 25 cases in the SUMO GUI
+./.venv/bin/python -m sim.suite --gui all
+
+# all 25 cases with pass/fail expectations
+./.venv/bin/python -m sim.suite
+
+# glare reduction against the share of equipped cars
+./.venv/bin/python -m sim.sweep --seeds 10 --workers 3 --out output/penetration</code></pre>
+<p>Setup steps and every other command are in the <a href="https://github.com/midyadebangshu-spec/V2V-Adaptive-Headlight#setup">README</a>.</p>
+</div></section>
+
+<section id="links"><div class="wrap">
+<h2>Links</h2>
+<ul class="tight">
+<li><a href="https://github.com/midyadebangshu-spec/V2V-Adaptive-Headlight">Source code and README</a></li>
+<li><a href="https://github.com/midyadebangshu-spec/V2V-Adaptive-Headlight/blob/main/RESULTS.md">RESULTS.md</a>: every number, with its caveats</li>
+<li><a href="https://github.com/midyadebangshu-spec/V2V-Adaptive-Headlight/blob/main/DESIGN_SPEC.md">DESIGN_SPEC.md</a>: the design, state machine and open items</li>
+<li><a href="V2V_Adaptive_Headlight_Deck.pdf">Slides (PDF)</a> and <a href="V2V_Adaptive_Headlight_Deck.pptx">slides (PowerPoint)</a></li>
+<li><a href="https://drive.google.com/drive/folders/1E3ceQtn2oKtvhZHYZzOO0uy6U-KHUriA">Demo video and hardware walkthrough (Google Drive)</a></li>
+<li><a href="https://github.com/midyadebangshu-spec/V2V-Adaptive-Headlight/blob/main/hardware/README.md">Hardware files and formats</a> (KiCad, FreeCAD, STEP, STL)</li>
+</ul>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+<p>By Debangshu Midya and Sanket Ghorai, College of Engineering and Management, Kolaghat. Contact details are in the repository README.</p>
+<p>Simulation results are not road results. Map data in the repository is &copy; OpenStreetMap contributors (ODbL). Licence: proprietary, all rights reserved; the code and documents may be viewed and run to evaluate this project, and no other use is permitted without written permission. See the <a href="https://github.com/midyadebangshu-spec/V2V-Adaptive-Headlight/blob/main/LICENSE">LICENSE</a>.</p>
+</div></footer>
+</body>
+</html>

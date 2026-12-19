@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img">
+<title>V2V Adaptive Headlight System</title>
+<desc>Black and white banner: the project symbol (two headlamps dipping their beams, linked by a wireless signal) with the project name and a one-line description.</desc>
+<rect width="1280" height="640" fill="#ffffff"/>
+<g transform="translate(40,95) scale(0.84)"><g transform="translate(256,256) scale(1.18) translate(-256,-248)"><path d="M132,290 L240,290 L240,206 Z" fill="none" stroke="#000000" stroke-width="12" stroke-dasharray="22 16" stroke-linejoin="round" stroke-linecap="butt"/><path d="M132,304 L240,322 L240,404 Z" fill="#000000" stroke="#000000" stroke-width="6" stroke-linejoin="round"/><path d="M118,248 C40.00000000000001,248 40.00000000000001,352 118,352 Z" fill="#000000"/><path d="M380,290 L272,290 L272,206 Z" fill="none" stroke="#000000" stroke-width="12" stroke-dasharray="22 16" stroke-linejoin="round" stroke-linecap="butt"/><path d="M380,304 L272,322 L272,404 Z" fill="#000000" stroke="#000000" stroke-width="6" stroke-linejoin="round"/><path d="M394,248 C472.0,248 472.0,352 394,352 Z" fill="#000000"/><circle cx="256" cy="168" r="17" fill="#000000"/><path d="M223.3,138.6 A44,44 0 0 1 288.7,138.6" fill="none" stroke="#000000" stroke-width="16" stroke-linecap="round"/><path d="M199.5,117.1 A76,76 0 0 1 312.5,117.1" fill="none" stroke="#000000" stroke-width="16" stroke-linecap="round"/></g></g>
+<rect x="548" y="190" width="64" height="6" rx="3" fill="#000000"/>
+<text x="546" y="268" font-family="Montserrat, 'DejaVu Sans', Arial, sans-serif" font-size="56" font-weight="700" fill="#000000">V2V Adaptive</text>
+<text x="546" y="338" font-family="Montserrat, 'DejaVu Sans', Arial, sans-serif" font-size="56" font-weight="700" fill="#000000">Headlight System</text>
+<text x="548" y="402" font-family="'DejaVu Sans', Arial, sans-serif" font-size="24" fill="#000000">Oncoming cars tell each other to dip,</text>
+<text x="548" y="436" font-family="'DejaVu Sans', Arial, sans-serif" font-size="24" fill="#000000">so the high beam drops before the glare begins.</text>
+<text x="548" y="498" font-family="'DejaVu Sans', Arial, sans-serif" font-size="17" fill="#000000" letter-spacing="0.5">PYTHON SIMULATION  ·  HARDWARE DESIGN  ·  PROOF OF CONCEPT</text>
+</svg>
