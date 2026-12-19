@@ -22,6 +22,14 @@ Renders made from the routed boards with `kicad-cli pcb render` (KiCad 10). They
 | ![Pod board, top](images/pod_top.png) | ![Pod board, bottom](images/pod_bottom.png) |
 | Pod board, top (80 x 48 mm) | Pod board, bottom (the AG15 placeholder footprint has no 3D model) |
 
+Renders of the assembly (made by `cad/dump_assembly_mesh.py` and `cad/render_modules.py` from `cad/V2V_assembly.FCStd`). Colours are illustrative, the AG15 radio is not modelled, and the case sizes are partly assumed.
+
+![The two modules side by side](images/modules_overview.png)
+
+![Control unit case: tray, board, lid](images/control_unit_case.png)
+
+![Roof pod with the shell drawn transparent](images/pod_case.png)
+
 ## File formats
 
 | What | Files | Format |

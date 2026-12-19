@@ -8,6 +8,10 @@ Each vehicle broadcasts its position, speed, heading and beam state. Each vehicl
 
 > **This is a simulation.** All results come from a SUMO traffic simulation with our own V2V and beam logic. Real GPS, radio and optics behaviour has **not** been tested, and every tunable number is a placeholder until tuned. Read [RESULTS.md](RESULTS.md) for the numbers and their caveats before quoting any of them.
 
+**The hardware design** (a roof pod and a control unit; design stage, nothing built or tested; sizes partly assumed, AG15 radio not modelled):
+
+<p align="center"><img src="hardware/images/modules_overview.png" alt="Render of the two modules: the control unit case and the roof pod with a transparent shell" width="760"></p>
+
 ## Problem
 
 High-beam glare from oncoming vehicles on unlit rural roads blinds drivers at the moment they most need to see. Drivers often forget or decline to dip. *Night-crash and glare statistics for India: to be added with citations. [VERIFY]* We have not put any figure here because we have not yet checked a source.
