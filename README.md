@@ -183,7 +183,16 @@ The product is a **retrofit kit in two parts**, joined by one cable (decisions D
 - **Roof pod**, at the front of the roof: the Quectel AG15 radio, two vertically stacked 5.9 GHz antennas (the pair that gives the elevation angle for the level gate), a GNSS antenna, a light sensor and a barometer. It is held by adhesive and magnets, with no drilling.
 - **Control unit**, inside the car near the headlight circuit: processor, CAN interface, power conversion and a beam-veto relay that is closed when unpowered, so a dead unit leaves the driver in control.
 
-`hardware/README.md` lists the files, the fit check and what is still assumed. Many sizes are placeholders, magnets only work on a steel roof, and no sealing or temperature rating is claimed. Open: whether the AG15 can report the phase difference between its two antenna ports, which the elevation-angle source needs (without it the level gate falls back to map plus barometer).
+Renders of the two routed boards (KiCad 10; a **design**, not built boards; the AG15 and the antennas have no 3D model and are not drawn):
+
+| | |
+|---|---|
+| ![Control unit, top](hardware/images/control_unit_top.png) | ![Control unit, 3D view](hardware/images/control_unit_3d.png) |
+| Control unit, top (116 x 86 mm) | Control unit, 3D view |
+| ![Pod board, top](hardware/images/pod_top.png) | ![Pod board, bottom](hardware/images/pod_bottom.png) |
+| Pod board, top (80 x 48 mm) | Pod board, bottom (AG15 placeholder footprint) |
+
+`hardware/README.md` lists the files, the file formats (STEP, STL, KiCad, Gerber), the fit check and what is still assumed. Many sizes are placeholders, magnets only work on a steel roof, and no sealing or temperature rating is claimed. Open: whether the AG15 can report the phase difference between its two antenna ports, which the elevation-angle source needs (without it the level gate falls back to map plus barometer).
 
 ## Roadmap
 

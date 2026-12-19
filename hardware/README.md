@@ -11,6 +11,31 @@ One cable joins them (power plus a data link, undecided). The relay is closed wh
 
 See also [INSTALLATION.md](INSTALLATION.md) for the draft fitting sheet.
 
+## Pictures
+
+Renders made from the routed boards with `kicad-cli pcb render` (KiCad 10). They show a **design**, not a built board. Parts without a 3D model (the AG15 radio, the two 5.9 GHz patch antennas and the GNSS antenna) are not drawn, so the pod board looks emptier than the real one would.
+
+| | |
+|---|---|
+| ![Control unit, top](images/control_unit_top.png) | ![Control unit, 3D view](images/control_unit_3d.png) |
+| Control unit, top view (116 x 86 mm) | Control unit, 3D view |
+| ![Pod board, top](images/pod_top.png) | ![Pod board, bottom](images/pod_bottom.png) |
+| Pod board, top (80 x 48 mm) | Pod board, bottom (the AG15 placeholder footprint has no 3D model) |
+
+## File formats
+
+| What | Files | Format |
+|---|---|---|
+| Schematics | `kicad/*.kicad_sch`, `kicad/*.pdf` | KiCad 10 native (open, text), PDF export |
+| Boards | `kicad/*.kicad_pcb` | KiCad 10 native, routed |
+| Boards in 3D | `kicad/control_unit_board.step`, `kicad/pod_board.step` | **STEP** |
+| Cases and assembly (3D) | `cad/V2V_enclosures.step`, `cad/V2V_assembly.step` | **STEP** |
+| Case parts for printing | `cad/*.stl` | **STL** |
+| Case source models | `cad/*.FCStd` | FreeCAD native |
+| Manufacturing data | `fab/<board>/` (Gerbers, drill, positions, BOM) | standard Gerber and Excellon formats; **not a release**, see `fab/README.md` |
+
+STEP and STL open in most CAD tools (FreeCAD, Fusion, SolidWorks, Onshape, KiCad's 3D viewer). The AG15 and antennas are placeholders in the STEP files; the case sizes are assumptions (see below).
+
 ## Files
 
 `kicad/` (boards, made with KiCad 10):
