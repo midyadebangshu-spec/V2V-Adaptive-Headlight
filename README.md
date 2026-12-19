@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" alt="V2V Adaptive Headlight System: a red and a yellow car dipping their beams to each other over a wireless link" width="760"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-symbol-white.svg"><img src="assets/logo-symbol-black.svg" alt="V2V Adaptive Headlight System logo: two headlamps dipping their beams, linked by a wireless signal" width="200"></picture></p>
 
 # V2V Adaptive Headlight System
 
