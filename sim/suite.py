@@ -2,6 +2,8 @@
 
     python -m sim.suite                 # every scenario: system vs no-system, with pass/fail expectations
     python -m sim.suite --override-sweep --seeds 8 --workers 3
+    python -m sim.suite --list          # the case names
+    python -m sim.suite --gui all       # watch every case in sumo-gui, one after another (or --gui CASE_NAME)
 
 Each case runs twice (system, and nobody equipped) on the same seed. A case is one of:
   'expect'      the behaviour the design promises; FAIL if it does not hold
@@ -311,13 +313,35 @@ def print_override(tab: List[dict], rows: List[dict]) -> None:
               f"{_fmt(e['from_overridden'], 0):>14}{_fmt(e['unjustified'], 0):>13}{_fmt(e['overrides'], 1):>11}{e['early']:>6}")
 
 
+def watch(names: List[str], delay_ms: int = 150, hold_s: float = 3.0) -> None:
+    """Show cases in sumo-gui, one after another (system on, seed 0, no baseline run, no pass/fail check)."""
+    for n in names:
+        case = next(c for c in CASES if c.name == n)
+        print(f"\n[{n}] {case.kind}: {case.what}", flush=True)
+        run(SimConfig(workdir="output", system=True, gui=True, gui_delay_ms=delay_ms, gui_hold_s=hold_s, **case.cfg))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--list", action="store_true", help="print the case names and exit")
+    ap.add_argument("--gui", metavar="CASE", help="watch one case (or 'all') in sumo-gui instead of running the suite")
+    ap.add_argument("--delay", type=int, default=150, help="GUI only: milliseconds per simulation step")
     ap.add_argument("--override-sweep", action="store_true")
     ap.add_argument("--seeds", type=int, default=8)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--out", default="output/suite")
     a = ap.parse_args(argv)
+    if a.list:
+        for c in CASES:
+            print(f"{c.name:<24}{c.kind:<12}{c.what}")
+        return
+    if a.gui:
+        names = [c.name for c in CASES] if a.gui == "all" else [a.gui]
+        unknown = [n for n in names if n not in {c.name for c in CASES}]
+        if unknown:
+            ap.error(f"unknown case {unknown[0]!r}; use --list")
+        watch(names, a.delay)
+        return
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     if a.override_sweep:
         rows = override_sweep(a.seeds, a.workers)

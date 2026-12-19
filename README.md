@@ -103,6 +103,13 @@ python3 -m venv .venv
 # Watch it in the SUMO GUI (needs a display): beams drawn as cones, vehicles coloured by beam state
 ./.venv/bin/python -m sim.run --scenario straight --gui
 
+# Watch the 25 cases in the SUMO GUI (needs a display). One run per case (system on, seed 0), one after
+# another; the window closes between cases and there is no pass/fail check (that is the plain suite below).
+./.venv/bin/python -m sim.suite --list                 # the 25 case names
+./.venv/bin/python -m sim.suite --gui all              # every case, in order
+./.venv/bin/python -m sim.suite --gui curve            # one case, by name
+./.venv/bin/python -m sim.suite --gui curve --delay 400   # slower: milliseconds per step (default 150)
+
 # All 25 cases with pass/fail expectations (a few minutes)
 ./.venv/bin/python -m sim.suite
 

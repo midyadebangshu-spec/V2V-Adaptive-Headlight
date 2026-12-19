@@ -58,6 +58,7 @@ class SimConfig:
     use_map: bool = False             # give each module the road graph of the scenario (OSM scenarios only)
     gui: bool = False
     gui_delay_ms: int = 60
+    gui_hold_s: float = 0.0           # GUI only: keep the window open this long after the run ends
     screenshots: Tuple[float, ...] = ()   # GUI only: simulation times (s) at which to save a PNG
     workdir: str = "output"
 
@@ -331,6 +332,8 @@ def run(cfg: SimConfig) -> Trace:
                         os.path.join(cfg.workdir, f"gui_{cfg.scenario}_{t:05.1f}s.png")))
                     time.sleep(0.3)
     finally:
+        if cfg.gui and cfg.gui_hold_s > 0:
+            time.sleep(cfg.gui_hold_s)
         try:
             traci.close()
         except Exception:
