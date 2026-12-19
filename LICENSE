@@ -1,0 +1,81 @@
+V2V Adaptive Headlight System
+Proprietary licence: all rights reserved, view and evaluate only
+
+Copyright (c) 2026 Debangshu Midya and Sanket Ghorai. All rights reserved.
+
+1. What this covers
+
+   This licence covers the original work in this repository: the source code,
+   the design specification, the results, the hardware design files, the
+   documents, the slides and the videos that Debangshu Midya and Sanket Ghorai
+   (the "Authors") wrote or made. It does not cover third-party files (see
+   section 5).
+
+2. Permission granted
+
+   The Authors grant the organisers, reviewers and judges of the Road Safety
+   Hackathon 2027 (CoERS, IIT Madras), and the people they appoint to assist
+   them, permission to do the following for the sole purpose of evaluating this
+   submission:
+
+   (a) view and read the repository;
+   (b) download a copy and run the code on their own computers, to check the
+       results;
+   (c) show the repository, slides and videos to the judging panel and in the
+       evaluation and presentation sessions of the hackathon.
+
+   This permission is non-exclusive, non-transferable and revocable, and it
+   lasts only for the evaluation.
+
+3. What is not allowed
+
+   Without the prior written permission of the Authors, no one may:
+
+   (a) copy, publish or redistribute this work, in whole or in part, except as
+       section 2 allows;
+   (b) modify it or make derivative works from it;
+   (c) use it, or ideas taken directly from its code or design files, in any
+       product, service, patent filing or commercial activity;
+   (d) fit, build or sell hardware made from the design files;
+   (e) use it to train a machine-learning model;
+   (f) remove or change this notice.
+
+   Viewing the work on GitHub does not grant any further right. The platform's
+   fork and view features do not widen this licence.
+
+4. Ownership
+
+   The Authors keep all rights, title and interest in the work. Nothing here
+   transfers ownership or grants a licence by implication. Any right not
+   expressly granted is reserved.
+
+5. Third-party material
+
+   Some files in this repository are not the Authors' work and keep their own
+   licences, which this notice does not change. They include, for example:
+
+   - the Espressif KiCad libraries in `hardware/cad_sources/espressif_kicad_libs/`
+     (Creative Commons CC-BY-SA 4.0 with Espressif's exception; see the
+     `LICENSE.md` in that folder and `hardware/cad_sources/SOURCES.md`);
+   - OpenStreetMap data and files derived from it in `data/osm/` (c)
+     OpenStreetMap contributors, Open Database Licence (ODbL);
+   - the KiCad standard libraries' symbols, footprints and 3D models used in the
+     board files, under the KiCad library licence.
+
+   Software that this project uses but does not include, such as SUMO and the
+   Python packages in `requirements.txt`, is installed separately under its own
+   licence. Product names (Quectel, Taoglas, Espressif and others) belong to
+   their owners and are used only to name parts.
+
+6. No warranty
+
+   This work is a proof of concept. It was tested in simulation only, and the
+   hardware design has not been built or tested. It is provided "as is",
+   without any warranty of any kind, express or implied, including fitness for
+   any purpose. It must not be used on or fitted to a real vehicle. The Authors
+   are not liable for any claim or damage arising from its use.
+
+7. Contact
+
+   To ask for permission to use this work for any other purpose:
+   midyadebangshu@gmail.com

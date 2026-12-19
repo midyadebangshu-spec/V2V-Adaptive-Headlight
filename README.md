@@ -191,11 +191,18 @@ OEM option on new cars, then pilot fleets, then lighting standards, then a manda
 
 ## Demo and pitch
 
-*Demo video (2 minutes or less) and slides: links to be added.*
+Demo video and slides (Google Drive folder): <https://drive.google.com/drive/folders/1E3ceQtn2oKtvhZHYZzOO0uy6U-KHUriA>
+
+The slides are also in this repository as [PDF](docs/V2V_Adaptive_Headlight_Deck.pdf) and [PowerPoint](docs/V2V_Adaptive_Headlight_Deck.pptx).
 
 ## Team
 
-*To be added.*
+College of Engineering and Management, Kolaghat. Both members are in the 2nd year of the CSE department.
+
+| Name | Contact |
+|---|---|
+| Debangshu Midya | midyadebangshu@gmail.com |
+| Sanket Ghorai | Sanketghorai7@gmail.com |
 
 ## Honesty notes
 
@@ -203,6 +210,6 @@ Simulation results are not road results. Numbers marked [P] in the spec and code
 
 ## Licence and data
 
-Licence: to be chosen by the project owner. SUMO is installed from PyPI under its own licence.
+Licence: proprietary, all rights reserved. The code and documents may be viewed and run by the Road Safety Hackathon 2027 organisers and judges to evaluate this submission; no other use is permitted without written permission. See [LICENSE](LICENSE). Third-party files keep their own licences (see `hardware/cad_sources/SOURCES.md`). SUMO is installed from PyPI under its own licence.
 
 **Map data:** contains information from OpenStreetMap, (c) OpenStreetMap contributors, available under the Open Database Licence (https://www.openstreetmap.org/copyright). The extracts in `data/osm/` and the road graphs and networks derived from them carry that licence; whether the ODbL share-alike terms reach our simulation results is **[VERIFY]**. The download log is `data/osm/SOURCES.md`.

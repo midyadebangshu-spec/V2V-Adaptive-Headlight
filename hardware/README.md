@@ -26,6 +26,9 @@ See also [INSTALLATION.md](INSTALLATION.md) for the draft fitting sheet.
 - `build_enclosures_fc.py`: tray, lid, pod shell and base, with standoffs, posts and wall ports; writes `V2V_enclosures.FCStd/.step` and `.stl` files.
 - `fit_boards_fc.py`: puts the real boards into the cases, tests every component solid against the case, reports lid clearance, and writes `V2V_assembly.FCStd/.step`.
 
+`video/`:
+- `V2V_hardware_design_walkthrough.mp4`: a supplementary walkthrough of the hardware design (2:24, 1920 x 1080). It is **not** the demo video (that is in the Drive folder linked from the main README). **It shows a design only: nothing is built or tested, the AG15 is a placeholder, and the night-road scene is simulation.** Its last section lists what is still open.
+
 ## What is real and what is not
 
 - **Real:** footprints and 3D models for the ESP32-S3-WROOM-1, CAN transceiver, buck regulator, LDO, barometer, relay (Omron G5LE class), screw terminals, pin headers, buttons, capacitors, inductor, diodes and U.FL connectors come from KiCad's standard libraries. Board outlines, hole positions and the case ports follow from them.
